@@ -22,6 +22,7 @@ logs/
 *.pem
 *.key
 *.crt
+nginx/certs/
 secrets.yaml
 k8s/secrets.yaml
 
