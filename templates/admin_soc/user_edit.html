@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}تعديل بيانات {{ target_user.username }} | {{ site_settings.hotel_name_ar|default:"إيجيس بالاس" }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <span class="text-xs font-mono-sec text-amber-300">ADMIN USER EDITOR • FULL PII &amp; ROLE CONTROL</span>
+      <h1 class="text-2xl font-extrabold mt-1">تعديل بيانات المستخدم: <span class="font-mono-sec text-amber-300">{{ target_user.username }}</span></h1>
+    </div>
+    <a href="{% url 'admin_users_manage' %}" class="px-4 py-2 rounded-xl glass-card text-xs font-bold">عودة للقائمة &larr;</a>
+  </div>
+
+  {% if form.errors %}
+    <div class="p-4 rounded-2xl bg-rose-950/75 border border-rose-500/40 text-xs text-rose-200">{{ form.errors }}</div>
+  {% endif %}
+
+  <form method="post" class="glass-gold rounded-3xl p-7 grid sm:grid-cols-2 gap-4">
+    {% csrf_token %}
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">اسم المستخدم</label>
+      <input type="text" name="username" value="{{ form.username.value|default:'' }}" class="input-dark font-mono-sec" required>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">البريد الإلكتروني</label>
+      <input type="email" name="email" value="{{ form.email.value|default:'' }}" class="input-dark">
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">الاسم الأول</label>
+      <input type="text" name="first_name" value="{{ form.first_name.value|default:'' }}" class="input-dark">
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">اسم العائلة</label>
+      <input type="text" name="last_name" value="{{ form.last_name.value|default:'' }}" class="input-dark">
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">الدور الوظيفي (RBAC)</label>
+      <select name="role" class="input-dark">
+        {% for code, label in roles %}
+          <option value="{{ code }}" {% if form.role.value == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">القسم</label>
+      <input type="text" name="department" value="{{ form.department.value|default:'' }}" class="input-dark">
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">رقم الجوال (AES-256)</label>
+      <input type="text" name="phone" value="{{ form.phone.value|default:'' }}" class="input-dark font-mono-sec">
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">رقم الهوية (AES-256)</label>
+      <input type="text" name="national_id" value="{{ form.national_id.value|default:'' }}" class="input-dark font-mono-sec">
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">تعيين كلمة مرور جديدة (اختياري)</label>
+      <input type="password" name="new_password" class="input-dark" placeholder="اتركه فارغاً للإبقاء على الحالية">
+    </div>
+    <div class="flex items-center gap-2 pt-6">
+      <input type="checkbox" name="is_active" id="id_is_active" {% if form.is_active.value %}checked{% endif %} class="w-4 h-4 accent-amber-400">
+      <label for="id_is_active" class="text-xs font-bold text-slate-200">الحساب نشط ومسموح له بالدخول</label>
+    </div>
+    <div class="sm:col-span-2 pt-2">
+      <button type="submit" class="w-full btn-gold py-3.5 rounded-2xl text-sm">حفظ جميع التعديلات</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

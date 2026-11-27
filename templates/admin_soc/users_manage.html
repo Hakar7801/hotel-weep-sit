@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}إدارة كافة المستخدمين | {{ site_settings.hotel_name_ar|default:"إيجيس بالاس" }}{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-7">
+  <div>
+    <span class="text-xs font-mono-sec text-emerald-400">SYSTEM ADMIN • ALL USERS &amp; RBAC MANAGEMENT</span>
+    <h1 class="text-3xl font-extrabold mt-1">إدارة بيانات جميع المستخدمين</h1>
+  </div>
+  <form method="get" class="flex gap-2">
+    <input type="text" name="q" value="{{ query }}" placeholder="بحث باسم المستخدم أو البريد..." class="input-dark text-xs w-64">
+    <button type="submit" class="btn-gold px-4 py-2 rounded-xl text-xs">بحث</button>
+  </form>
+</div>
+
+<div class="glass-card rounded-3xl p-6 overflow-x-auto">
+  <table class="w-full text-xs text-right">
+    <thead class="text-slate-400 border-b border-slate-800">
+      <tr>
+        <th class="py-3 px-3">المستخدم</th>
+        <th class="py-3 px-3">الاسم الكامل</th>
+        <th class="py-3 px-3">البريد</th>
+        <th class="py-3 px-3">الدور</th>
+        <th class="py-3 px-3">الحالة</th>
+        <th class="py-3 px-3">الإجراءات</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-800/70">
+      {% for u in users_list %}
+        <tr class="hover:bg-slate-900/50">
+          <td class="py-3 px-3 font-mono-sec font-bold text-amber-300">{{ u.username }}</td>
+          <td class="py-3 px-3">{{ u.get_full_name|default:"—" }}</td>
+          <td class="py-3 px-3 font-mono-sec text-slate-300">{{ u.email|default:"—" }}</td>
+          <td class="py-3 px-3"><span class="status-pill bg-slate-800 text-sky-300">{{ u.role }}</span></td>
+          <td class="py-3 px-3">
+            {% if u.is_locked %}
+              <span class="status-pill bg-rose-500/20 text-rose-300">مقفل أمنياً</span>
+            {% elif u.is_active %}
+              <span class="status-pill bg-emerald-500/20 text-emerald-300">نشط</span>
+            {% else %}
+              <span class="status-pill bg-slate-700 text-slate-300">معطل</span>
+            {% endif %}
+          </td>
+          <td class="py-3 px-3 flex flex-wrap gap-2">
+            <a href="{% url 'admin_user_edit' u.pk %}" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 text-white font-bold">تعديل البيانات</a>
+            {% if u.is_locked %}
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="unlock_user">
+                <input type="hidden" name="user_id" value="{{ u.pk }}">
+                <button type="submit" class="px-3 py-1.5 rounded-lg bg-amber-600 text-slate-950 font-bold">فك القفل</button>
+              </form>
+            {% endif %}
+            {% if u.pk != request.user.pk %}
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete_user">
+                <input type="hidden" name="user_id" value="{{ u.pk }}">
+                <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-900/80 hover:bg-rose-700 text-rose-100 font-bold">حذف</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

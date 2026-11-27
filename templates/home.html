@@ -1,48 +1,51 @@
 {% extends "base.html" %}
-{% block title %}إيجيس بالاس | نظام إدارة فندقي متكامل آمن{% endblock %}
+{% block title %}{{ site_settings.hotel_name_ar|default:"إيجيس بالاس" }} | نظام الإدارة الفندقي الآمن{% endblock %}
 
 {% block content %}
 <!-- Hero Banner -->
-<section class="glass-gold rounded-3xl p-8 md:p-12 relative overflow-hidden mb-10">
+<section class="glass-gold rounded-[2rem] p-8 md:p-12 relative overflow-hidden mb-10">
   <div class="grid md:grid-cols-12 gap-8 items-center">
     <div class="md:col-span-7 space-y-5">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
         <span>Zero-Trust Architecture • PCI-DSS • OWASP Top 10 Hardened</span>
       </div>
-      <h1 class="text-3xl md:text-5xl font-extrabold leading-tight">
-        فخامة الضيافة الملكية مع <span class="gold-gradient-text">حماية سيبرانية شاملة</span>
+      <h1 class="text-3xl md:text-5xl font-extrabold leading-tight gold-gradient-text">
+        {{ site_settings.hero_title|default:"فخامة الضيافة الملكية مع حماية سيبرانية شاملة" }}
       </h1>
       <p class="text-slate-300 text-base md:text-lg leading-relaxed">
-        نظام إدارة فندقي متكامل مبني وفق منهجية <span class="text-amber-300 font-semibold">Secure SDLC</span>، يجمع بين الحجز الإلكتروني والمدفوعات المشفرة، الأقفال الذكية عبر QR/NFC، نقاط بيع المطاعم، الخدمات الإضافية، والتحكم الصارم بالصلاحيات RBAC ومراقبة الحوادث الأمنية في الوقت الفعلي.
+        {{ site_settings.hero_subtitle }}
       </p>
       <div class="flex flex-wrap gap-3 pt-2">
-        <a href="{% url 'rooms' %}" class="btn-gold px-6 py-3 rounded-xl text-sm shadow-lg">احجز غرفتك الآن</a>
+        <a href="{% url 'rooms' %}" class="btn-gold px-7 py-3.5 rounded-2xl text-sm shadow-lg">احجز غرفتك الآن</a>
         {% if not user.is_authenticated %}
-          <a href="{% url 'login' %}" class="px-6 py-3 rounded-xl glass-card border border-slate-600 hover:border-amber-400 text-sm font-bold transition">دخول الموظفين والنزلاء</a>
+          <a href="{% url 'login' %}" class="px-6 py-3.5 rounded-2xl glass-card border border-slate-600 hover:border-amber-400 text-sm font-bold transition">دخول النزلاء والموظفين</a>
         {% else %}
-          <a href="{% url 'my_bookings' %}" class="px-6 py-3 rounded-xl glass-card border border-slate-600 hover:border-amber-400 text-sm font-bold transition">إدارة حجوزاتي وفواتيري</a>
+          <a href="{% url 'my_bookings' %}" class="px-6 py-3.5 rounded-2xl glass-card border border-slate-600 hover:border-amber-400 text-sm font-bold transition">إدارة حجوزاتي وفواتيري</a>
+          {% if user.role == 'ADMIN' or user.is_superuser %}
+            <a href="{% url 'site_control' %}" class="px-6 py-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-sm font-bold hover:bg-amber-500/25 transition">لوحة تحكم الأدمن</a>
+          {% endif %}
         {% endif %}
       </div>
     </div>
 
     <div class="md:col-span-5 grid grid-cols-2 gap-4">
-      <div class="glass-card rounded-2xl p-5 border border-slate-700/60">
+      <div class="glass-card glass-card-hover rounded-2xl p-5">
         <div class="text-xs text-slate-400">إجمالي الغرف والأجنحة</div>
         <div class="text-3xl font-extrabold text-amber-300 mt-1">{{ stats.total_rooms }}</div>
         <div class="text-[11px] text-emerald-400 mt-1">متاح حالياً: {{ stats.available_rooms }}</div>
       </div>
-      <div class="glass-card rounded-2xl p-5 border border-slate-700/60">
+      <div class="glass-card glass-card-hover rounded-2xl p-5">
         <div class="text-xs text-slate-400">النزلاء المقيمون</div>
         <div class="text-3xl font-extrabold text-sky-300 mt-1">{{ stats.active_guests }}</div>
         <div class="text-[11px] text-slate-400 mt-1">أقفال NFC/QR نشطة</div>
       </div>
-      <div class="glass-card rounded-2xl p-5 border border-slate-700/60">
+      <div class="glass-card glass-card-hover rounded-2xl p-5">
         <div class="text-xs text-slate-400">سجلات التدقيق الموقعة</div>
         <div class="text-3xl font-extrabold text-emerald-400 mt-1">{{ stats.security_events }}</div>
         <div class="text-[11px] text-slate-400 mt-1 font-mono-sec">HMAC-SHA256 Chained</div>
       </div>
-      <div class="glass-card rounded-2xl p-5 border border-slate-700/60">
+      <div class="glass-card glass-card-hover rounded-2xl p-5">
         <div class="text-xs text-slate-400">تشفير البيانات الحساسة</div>
         <div class="text-xl font-extrabold text-purple-300 mt-2 font-mono-sec">AES-256-GCM</div>
         <div class="text-[11px] text-slate-400 mt-1">Argon2id + Zero CVV</div>
@@ -58,32 +61,32 @@
     <span class="text-xs font-mono-sec text-amber-300">6 INTEGRATED SUBSYSTEMS</span>
   </div>
   <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-    <div class="glass-card rounded-2xl p-6 hover:border-amber-400/50 transition">
+    <div class="glass-card glass-card-hover rounded-2xl p-6">
       <div class="text-amber-400 font-bold text-sm mb-1">01 • الحجز والمدفوعات</div>
       <h3 class="text-lg font-bold mb-2">Booking &amp; PCI-DSS Payment</h3>
       <p class="text-xs text-slate-400 leading-relaxed">حساب الأسعار من الخادم فقط، أكواد خصم محققة، فواتير إلكترونية موقعة بـ HMAC-SHA256، بوابات Stripe/PayPal دون تخزين CVV.</p>
     </div>
-    <div class="glass-card rounded-2xl p-6 hover:border-amber-400/50 transition">
+    <div class="glass-card glass-card-hover rounded-2xl p-6">
       <div class="text-sky-400 font-bold text-sm mb-1">02 • التسكين والأقفال الذكية</div>
       <h3 class="text-lg font-bold mb-2">Check-In/Out &amp; Smart Locks</h3>
       <p class="text-xs text-slate-400 leading-relaxed">مفاتيح QR/NFC محدودة الصلاحية، منع المغادرة بوجود مستحقات (Forced Business Logic)، وإلغاء فوري للصلاحيات عند الخروج.</p>
     </div>
-    <div class="glass-card rounded-2xl p-6 hover:border-amber-400/50 transition">
+    <div class="glass-card glass-card-hover rounded-2xl p-6">
       <div class="text-emerald-400 font-bold text-sm mb-1">03 • المطاعم والبوفيه</div>
       <h3 class="text-lg font-bold mb-2">Restaurant POS &amp; Room Service</h3>
       <p class="text-xs text-slate-400 leading-relaxed">إدارة القوائم والمخزون بقيود قاعدة بيانات تمنع الرصيد السالب، وتسجيل تلقائي للطلبات على فاتورة النزيل.</p>
     </div>
-    <div class="glass-card rounded-2xl p-6 hover:border-amber-400/50 transition">
+    <div class="glass-card glass-card-hover rounded-2xl p-6">
       <div class="text-purple-400 font-bold text-sm mb-1">04 • الخدمات الإضافية</div>
       <h3 class="text-lg font-bold mb-2">Additional VIP Services</h3>
       <p class="text-xs text-slate-400 leading-relaxed">خدمة المغاسل، الجاكوزي والسبا، النقل والرحلات، والترفيه مع الربط المباشر والإلزامي بحساب النزيل.</p>
     </div>
-    <div class="glass-card rounded-2xl p-6 hover:border-amber-400/50 transition">
+    <div class="glass-card glass-card-hover rounded-2xl p-6">
       <div class="text-indigo-400 font-bold text-sm mb-1">05 • الموظفون والصلاحيات</div>
       <h3 class="text-lg font-bold mb-2">Staff RBAC &amp; Audit Trail</h3>
       <p class="text-xs text-slate-400 leading-relaxed">7 أدوار وظيفية صارمة، حماية IDOR، جدولة الورديات، وسجل تدقيق غير قابل للتعديل بالتشفير التسلسلي.</p>
     </div>
-    <div class="glass-card rounded-2xl p-6 hover:border-amber-400/50 transition">
+    <div class="glass-card glass-card-hover rounded-2xl p-6">
       <div class="text-rose-400 font-bold text-sm mb-1">06 • التقارير ومركز SOC</div>
       <h3 class="text-lg font-bold mb-2">Executive Reports &amp; Real-Time SOC</h3>
       <p class="text-xs text-slate-400 leading-relaxed">لوحة تحكم مالية وإشغالية شاملة، كشف فوري لمحاولات التلاعب والاختراق، وفحص قائمة SSRF البيضاء.</p>
@@ -99,7 +102,7 @@
   </div>
   <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
     {% for room in rooms %}
-      <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+      <div class="glass-card glass-card-hover rounded-2xl p-5 flex flex-col justify-between">
         <div>
           <div class="flex items-center justify-between mb-3">
             <span class="font-mono-sec text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-amber-300">غرفة {{ room.room_number }}</span>

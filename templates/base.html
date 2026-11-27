@@ -4,39 +4,41 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Aegis Palace | نظام الإدارة الفندقي الآمن{% endblock %}</title>
+  <title>{% block title %}{{ site_settings.hotel_name_ar|default:"إيجيس بالاس" }} | {{ site_settings.hotel_name_en|default:"Aegis Palace" }}{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@500;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
-<body class="antialiased selection:bg-amber-400 selection:text-slate-950">
+<body class="antialiased selection:bg-amber-400 selection:text-slate-950 flex flex-col min-h-screen">
 
   <!-- Top Luxury Security Navbar -->
-  <header class="sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-xl">
+  <header class="sticky top-0 z-50 border-b border-amber-500/15 bg-slate-950/85 backdrop-blur-2xl">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-wrap items-center justify-between gap-3 py-3.5">
         <a href="{% url 'home' %}" class="flex items-center gap-3 group">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-yellow-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-500/20">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-500/20 ring-1 ring-amber-200/30">
             <svg class="w-6 h-6 text-slate-950" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4v5c0 5.25-3.4 9.74-8 11-4.6-1.26-8-5.75-8-11V7l8-4z"/>
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/>
             </svg>
           </div>
           <div>
-            <div class="text-lg font-extrabold tracking-tight gold-gradient-text">إيجيس بالاس | Aegis Palace</div>
-            <div class="text-[11px] text-slate-400 font-mono-sec">SECURE HOSPITALITY &amp; ZERO-TRUST SOC</div>
+            <div class="text-lg font-extrabold tracking-tight gold-gradient-text">
+              {{ site_settings.hotel_name_ar|default:"إيجيس بالاس" }} | {{ site_settings.hotel_name_en|default:"Aegis Palace" }}
+            </div>
+            <div class="text-[11px] text-slate-400">{{ site_settings.tagline|default:"الضيافة الملكية والأمن السيبراني المتكامل" }}</div>
           </div>
         </a>
 
-        <nav class="hidden lg:flex flex-wrap items-center gap-1.5 text-sm font-semibold">
-          <a href="{% url 'home' %}" class="px-3 py-1.5 rounded-lg hover:bg-slate-800/80 text-slate-200 transition">الرئيسية</a>
-          <a href="{% url 'rooms' %}" class="px-3 py-1.5 rounded-lg hover:bg-slate-800/80 text-slate-200 transition">الغرف والحجز</a>
+        <nav class="flex flex-wrap items-center gap-1 text-xs sm:text-sm font-semibold">
+          <a href="{% url 'home' %}" class="nav-link">الرئيسية</a>
+          <a href="{% url 'rooms' %}" class="nav-link">الغرف والحجز</a>
           {% if user.is_authenticated %}
-            <a href="{% url 'my_bookings' %}" class="px-3 py-1.5 rounded-lg hover:bg-slate-800/80 text-slate-200 transition">حجوزاتي والفواتير</a>
-            <a href="{% url 'restaurant' %}" class="px-3 py-1.5 rounded-lg hover:bg-slate-800/80 text-slate-200 transition">المطعم وPOS</a>
-            <a href="{% url 'additional_services' %}" class="px-3 py-1.5 rounded-lg hover:bg-slate-800/80 text-slate-200 transition">الخدمات الإضافية</a>
+            <a href="{% url 'my_bookings' %}" class="nav-link">حجوزاتي والفواتير</a>
+            <a href="{% url 'restaurant' %}" class="nav-link">المطعم وPOS</a>
+            <a href="{% url 'additional_services' %}" class="nav-link">الخدمات الإضافية</a>
             {% if user.role in 'ADMIN,MANAGER,RECEPTIONIST,SECURITY_OFFICER,HOUSEKEEPING' %}
               <a href="{% url 'frontdesk' %}" class="px-3 py-1.5 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-amber-300 transition">التسكين والأقفال</a>
             {% endif %}
@@ -50,77 +52,55 @@
                 {% endif %}
               </a>
             {% endif %}
+            {% if user.role == 'ADMIN' or user.is_superuser %}
+              <a href="{% url 'site_control' %}" class="px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/35 hover:bg-amber-500/25 text-amber-200 transition">إدارة الموقع والخدمات</a>
+              <a href="{% url 'admin_users_manage' %}" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/30 hover:bg-emerald-500/25 text-emerald-200 transition">المستخدمون</a>
+            {% endif %}
           {% endif %}
         </nav>
 
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-2">
           {% if user.is_authenticated %}
-            <a href="{% url 'mfa_setup' %}" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl glass-card text-xs border border-amber-500/30 text-amber-200 hover:border-amber-400">
+            <a href="{% url 'profile' %}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl glass-card text-xs border border-amber-500/30 text-amber-200 hover:border-amber-400">
               <span class="w-2 h-2 rounded-full {% if user.mfa_enabled %}bg-emerald-400{% else %}bg-amber-400{% endif %}"></span>
-              <span>{{ user.username }}</span>
-              <span class="text-slate-400 font-mono-sec">[{{ user.role }}]</span>
+              <span>حسابي ({{ user.username }})</span>
             </a>
             <form method="post" action="{% url 'logout' %}">
               {% csrf_token %}
-              <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-900/60 border border-slate-700 text-xs font-bold text-slate-200 transition">خروج</button>
+              <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-rose-900/70 border border-slate-700 text-xs font-bold text-slate-200 transition">خروج</button>
             </form>
           {% else %}
             <a href="{% url 'login' %}" class="px-4 py-1.5 rounded-xl border border-slate-700 hover:border-amber-400 text-sm font-semibold transition">دخول</a>
             <a href="{% url 'register' %}" class="px-4 py-1.5 rounded-xl btn-gold text-sm">حساب جديد</a>
           {% endif %}
-          <button type="button" onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200" aria-label="القائمة">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
-            </svg>
-          </button>
         </div>
       </div>
-
-      <!-- Mobile Navigation Drawer -->
-      <nav id="mobileNavDrawer" class="hidden lg:hidden pb-4 pt-2 border-t border-slate-800/80 grid grid-cols-2 gap-2 text-xs font-semibold">
-        <a href="{% url 'home' %}" class="px-3 py-2 rounded-xl bg-slate-900/80 text-slate-200">الرئيسية</a>
-        <a href="{% url 'rooms' %}" class="px-3 py-2 rounded-xl bg-slate-900/80 text-slate-200">الغرف والحجز</a>
-        {% if user.is_authenticated %}
-          <a href="{% url 'my_bookings' %}" class="px-3 py-2 rounded-xl bg-slate-900/80 text-slate-200">حجوزاتي والفواتير</a>
-          <a href="{% url 'restaurant' %}" class="px-3 py-2 rounded-xl bg-slate-900/80 text-slate-200">المطعم وPOS</a>
-          <a href="{% url 'additional_services' %}" class="px-3 py-2 rounded-xl bg-slate-900/80 text-slate-200">الخدمات الإضافية</a>
-          <a href="{% url 'mfa_setup' %}" class="px-3 py-2 rounded-xl bg-slate-900/80 text-amber-200">إعدادات MFA</a>
-          {% if user.role in 'ADMIN,MANAGER,RECEPTIONIST,SECURITY_OFFICER,HOUSEKEEPING' %}
-            <a href="{% url 'frontdesk' %}" class="px-3 py-2 rounded-xl bg-slate-900/80 text-amber-300">التسكين والأقفال</a>
-          {% endif %}
-          {% if user.role in 'ADMIN,MANAGER,SECURITY_OFFICER' %}
-            <a href="{% url 'admin_dashboard' %}" class="px-3 py-2 rounded-xl bg-slate-900/80 text-sky-300">التقارير</a>
-            <a href="{% url 'staff_shifts' %}" class="px-3 py-2 rounded-xl bg-slate-900/80 text-indigo-300">الموظفون</a>
-            <a href="{% url 'security_soc' %}" class="px-3 py-2 rounded-xl bg-rose-950/70 text-rose-200">مركز SOC ({{ open_security_alerts_count|default:0 }})</a>
-          {% endif %}
-        {% endif %}
-      </nav>
     </div>
   </header>
 
   <!-- Flash Messages -->
   {% if messages %}
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 space-y-2">
+    <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 mt-4 space-y-2">
       {% for message in messages %}
-        <div class="px-4 py-3 rounded-xl border text-sm font-semibold flex items-center justify-between
-          {% if message.tags == 'error' %}bg-rose-950/75 border-rose-500/40 text-rose-200
-          {% elif message.tags == 'warning' %}bg-amber-950/75 border-amber-500/40 text-amber-200
-          {% elif message.tags == 'success' %}bg-emerald-950/75 border-emerald-500/40 text-emerald-200
-          {% else %}bg-sky-950/75 border-sky-500/40 text-sky-200{% endif %}">
+        <div class="px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center justify-between shadow-lg
+          {% if message.tags == 'error' %}bg-rose-950/80 border-rose-500/40 text-rose-200
+          {% elif message.tags == 'warning' %}bg-amber-950/80 border-amber-500/40 text-amber-200
+          {% elif message.tags == 'success' %}bg-emerald-950/80 border-emerald-500/40 text-emerald-200
+          {% else %}bg-sky-950/80 border-sky-500/40 text-sky-200{% endif %}">
           <span>{{ message }}</span>
         </div>
       {% endfor %}
     </div>
   {% endif %}
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex-1">
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="border-t border-slate-800/80 mt-14 py-6 text-center text-xs text-slate-400">
+  <footer class="border-t border-slate-800/80 mt-14 py-6 text-xs text-slate-400 bg-slate-950/50">
     <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-      <span>Aegis Palace Secure Hotel Management System &copy; 2026 — Secure SDLC • OWASP Top 10 • PCI-DSS • GDPR</span>
-      <span class="font-mono-sec text-amber-300/80">AES-256-GCM • Argon2id • HMAC-SHA256 • TOTP MFA • Strict RBAC</span>
+      <span>{{ site_settings.footer_text|default:"Aegis Palace Secure Hotel Management System © 2026" }}</span>
+      <span class="font-mono-sec text-amber-300/80">{{ site_settings.contact_phone|default:"+966 11 800 2026" }} • {{ site_settings.contact_email|default:"concierge@aegispalace.sa" }}</span>
     </div>
   </footer>
 

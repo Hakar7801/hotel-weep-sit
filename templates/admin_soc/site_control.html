@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}لوحة إدارة الموقع والخدمات | {{ site_settings.hotel_name_ar|default:"إيجيس بالاس" }}{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-7">
+  <div>
+    <span class="text-xs font-mono-sec text-amber-300">ADMIN MASTER CMS • FULL SITE, ROOMS, MENU &amp; SERVICES CONTROL</span>
+    <h1 class="text-3xl font-extrabold mt-1">مركز إدارة الموقع والخدمات الشامل</h1>
+  </div>
+  <a href="{% url 'admin_users_manage' %}" class="px-5 py-2.5 rounded-xl bg-emerald-600/20 border border-emerald-400/40 text-emerald-200 text-xs font-bold">إدارة كافة المستخدمين &larr;</a>
+</div>
+
+<!-- Tabs -->
+<div class="flex flex-wrap gap-2 mb-6">
+  <button type="button" data-admin-tab="tab-branding" onclick="switchAdminTab('tab-branding')" class="btn-gold px-4 py-2.5 rounded-xl text-xs">هوية واسم الموقع</button>
+  <button type="button" data-admin-tab="tab-services" onclick="switchAdminTab('tab-services')" class="glass-card text-slate-300 px-4 py-2.5 rounded-xl text-xs">الخدمات الإضافية (إضافة/تعديل/حذف)</button>
+  <button type="button" data-admin-tab="tab-rooms" onclick="switchAdminTab('tab-rooms')" class="glass-card text-slate-300 px-4 py-2.5 rounded-xl text-xs">الغرف والأجنحة</button>
+  <button type="button" data-admin-tab="tab-menu" onclick="switchAdminTab('tab-menu')" class="glass-card text-slate-300 px-4 py-2.5 rounded-xl text-xs">قائمة المطعم</button>
+  <button type="button" data-admin-tab="tab-promos" onclick="switchAdminTab('tab-promos')" class="glass-card text-slate-300 px-4 py-2.5 rounded-xl text-xs">أكواد الخصم</button>
+</div>
+
+<!-- 1. Site Branding & Settings -->
+<div id="tab-branding" data-admin-panel class="glass-gold rounded-3xl p-7">
+  <h2 class="text-xl font-extrabold mb-4">تعديل اسم الموقع والهوية العامة</h2>
+  <form method="post" class="grid sm:grid-cols-2 gap-4">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save_site">
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">اسم الفندق / الموقع (عربي)</label>
+      <input type="text" name="hotel_name_ar" value="{{ site_form.instance.hotel_name_ar }}" class="input-dark" required>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">اسم الفندق / الموقع (إنجليزي)</label>
+      <input type="text" name="hotel_name_en" value="{{ site_form.instance.hotel_name_en }}" class="input-dark" required>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">الشعار الوصفي (Tagline)</label>
+      <input type="text" name="tagline" value="{{ site_form.instance.tagline }}" class="input-dark" required>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">نسبة الضريبة (%)</label>
+      <input type="number" step="0.01" name="vat_percent" value="{{ site_form.instance.vat_percent }}" class="input-dark font-mono-sec" required>
+    </div>
+    <div class="sm:col-span-2">
+      <label class="block text-xs font-bold text-slate-300 mb-1">عنوان الواجهة الرئيسية (Hero Title)</label>
+      <input type="text" name="hero_title" value="{{ site_form.instance.hero_title }}" class="input-dark" required>
+    </div>
+    <div class="sm:col-span-2">
+      <label class="block text-xs font-bold text-slate-300 mb-1">النص الترحيبي (Hero Subtitle)</label>
+      <textarea name="hero_subtitle" rows="2" class="input-dark" required>{{ site_form.instance.hero_subtitle }}</textarea>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">بريد التواصل</label>
+      <input type="email" name="contact_email" value="{{ site_form.instance.contact_email }}" class="input-dark font-mono-sec" required>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">هاتف الفندق</label>
+      <input type="text" name="contact_phone" value="{{ site_form.instance.contact_phone }}" class="input-dark font-mono-sec" required>
+    </div>
+    <div class="sm:col-span-2">
+      <label class="block text-xs font-bold text-slate-300 mb-1">نص التذييل (Footer)</label>
+      <input type="text" name="footer_text" value="{{ site_form.instance.footer_text }}" class="input-dark" required>
+    </div>
+    <div class="sm:col-span-2">
+      <button type="submit" class="btn-gold px-8 py-3 rounded-xl text-sm">حفظ اسم وإعدادات الموقع</button>
+    </div>
+  </form>
+</div>
+
+<!-- 2. Additional Services CRUD -->
+<div id="tab-services" data-admin-panel class="hidden space-y-6">
+  <div class="glass-gold rounded-3xl p-6">
+    <h2 class="text-lg font-extrabold mb-3">إضافة خدمة جديدة للكتالوج</h2>
+    <form method="post" class="grid sm:grid-cols-6 gap-3 items-end">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_service">
+      <input type="text" name="name_ar" placeholder="الاسم بالعربي" class="input-dark text-xs sm:col-span-2" required>
+      <input type="text" name="name" placeholder="Name (EN)" class="input-dark text-xs" required>
+      <select name="category" class="input-dark text-xs">
+        {% for code, lbl in service_categories %}<option value="{{ code }}">{{ lbl }}</option>{% endfor %}
+      </select>
+      <input type="number" step="0.01" min="1" name="unit_price" placeholder="السعر SAR" class="input-dark text-xs font-mono-sec" required>
+      <input type="hidden" name="duration_label" value="Per Request">
+      <input type="hidden" name="is_active" value="on">
+      <button type="submit" class="btn-gold py-2.5 px-4 rounded-xl text-xs">إضافة خدمة</button>
+    </form>
+  </div>
+
+  <div class="glass-card rounded-3xl p-6 space-y-3">
+    <h3 class="text-base font-extrabold mb-2">الخدمات الحالية (تعديل أو حذف)</h3>
+    {% for svc in services %}
+      <div class="p-4 rounded-2xl bg-slate-900/75 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <form method="post" class="flex flex-wrap items-center gap-2 flex-1">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="edit_service">
+          <input type="hidden" name="service_id" value="{{ svc.pk }}">
+          <input type="text" name="name_ar" value="{{ svc.name_ar }}" class="input-dark text-xs w-48" required>
+          <input type="text" name="name" value="{{ svc.name }}" class="input-dark text-xs w-44" required>
+          <select name="category" class="input-dark text-xs w-40">
+            {% for code, lbl in service_categories %}<option value="{{ code }}" {% if svc.category == code %}selected{% endif %}>{{ code }}</option>{% endfor %}
+          </select>
+          <input type="number" step="0.01" name="unit_price" value="{{ svc.unit_price }}" class="input-dark text-xs w-24 font-mono-sec" required>
+          <input type="text" name="duration_label" value="{{ svc.duration_label }}" class="input-dark text-xs w-28" required>
+          <label class="text-xs flex items-center gap-1"><input type="checkbox" name="is_active" {% if svc.is_active %}checked{% endif %}> نشط</label>
+          <button type="submit" class="px-3 py-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-xs font-bold text-white">حفظ</button>
+        </form>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="delete_service">
+          <input type="hidden" name="service_id" value="{{ svc.pk }}">
+          <button type="submit" class="px-3 py-2 rounded-xl bg-rose-900/80 hover:bg-rose-700 text-xs font-bold text-rose-100">حذف</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- 3. Rooms CRUD -->
+<div id="tab-rooms" data-admin-panel class="hidden space-y-6">
+  <div class="glass-gold rounded-3xl p-6">
+    <h2 class="text-lg font-extrabold mb-3">إضافة غرفة / جناح جديد</h2>
+    <form method="post" class="grid sm:grid-cols-6 gap-3 items-end">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_room">
+      <input type="text" name="room_number" placeholder="رقم الغرفة (مثال 505)" class="input-dark text-xs font-mono-sec" required>
+      <select name="room_type" class="input-dark text-xs">
+        {% for code, lbl in room_types %}<option value="{{ code }}">{{ code }}</option>{% endfor %}
+      </select>
+      <input type="number" name="floor" value="5" min="1" class="input-dark text-xs" placeholder="الطابق" required>
+      <input type="number" step="0.01" min="1" name="nightly_rate" placeholder="السعر/ليلة" class="input-dark text-xs font-mono-sec" required>
+      <input type="number" name="capacity" value="2" min="1" class="input-dark text-xs" required>
+      <input type="hidden" name="status" value="AVAILABLE">
+      <input type="hidden" name="amenities" value="Wi-Fi 6E, Smart Lock NFC/QR">
+      <input type="hidden" name="description" value="جناح فاخر مضاف من لوحة الإدارة.">
+      <button type="submit" class="btn-gold py-2.5 px-4 rounded-xl text-xs">إضافة غرفة</button>
+    </form>
+  </div>
+  <div class="glass-card rounded-3xl p-6 space-y-3">
+    {% for r in rooms %}
+      <div class="p-4 rounded-2xl bg-slate-900/75 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <form method="post" class="flex flex-wrap items-center gap-2 flex-1">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="edit_room">
+          <input type="hidden" name="room_id" value="{{ r.pk }}">
+          <input type="text" name="room_number" value="{{ r.room_number }}" class="input-dark text-xs w-20 font-mono-sec" required>
+          <select name="room_type" class="input-dark text-xs w-32">
+            {% for code, lbl in room_types %}<option value="{{ code }}" {% if r.room_type == code %}selected{% endif %}>{{ code }}</option>{% endfor %}
+          </select>
+          <input type="number" name="floor" value="{{ r.floor }}" class="input-dark text-xs w-16" required>
+          <input type="number" step="0.01" name="nightly_rate" value="{{ r.nightly_rate }}" class="input-dark text-xs w-28 font-mono-sec" required>
+          <input type="number" name="capacity" value="{{ r.capacity }}" class="input-dark text-xs w-16" required>
+          <select name="status" class="input-dark text-xs w-32">
+            {% for code, lbl in room_statuses %}<option value="{{ code }}" {% if r.status == code %}selected{% endif %}>{{ code }}</option>{% endfor %}
+          </select>
+          <input type="hidden" name="amenities" value="{{ r.amenities }}">
+          <input type="hidden" name="description" value="{{ r.description }}">
+          <button type="submit" class="px-3 py-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-xs font-bold text-white">تعديل</button>
+        </form>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="delete_room">
+          <input type="hidden" name="room_id" value="{{ r.pk }}">
+          <button type="submit" class="px-3 py-2 rounded-xl bg-rose-900/80 hover:bg-rose-700 text-xs font-bold text-rose-100">حذف</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- 4. Menu CRUD -->
+<div id="tab-menu" data-admin-panel class="hidden space-y-6">
+  <div class="glass-gold rounded-3xl p-6">
+    <h2 class="text-lg font-extrabold mb-3">إضافة صنف طعام / مشروب</h2>
+    <form method="post" class="grid sm:grid-cols-6 gap-3 items-end">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_menu">
+      <input type="text" name="name_ar" placeholder="الاسم بالعربي" class="input-dark text-xs sm:col-span-2" required>
+      <input type="text" name="name" placeholder="Name (EN)" class="input-dark text-xs" required>
+      <select name="category" class="input-dark text-xs">
+        {% for code, lbl in menu_categories %}<option value="{{ code }}">{{ code }}</option>{% endfor %}
+      </select>
+      <input type="number" step="0.01" min="1" name="price" placeholder="السعر" class="input-dark text-xs font-mono-sec" required>
+      <input type="hidden" name="stock_qty" value="50">
+      <input type="hidden" name="is_available" value="on">
+      <button type="submit" class="btn-gold py-2.5 px-4 rounded-xl text-xs">إضافة صنف</button>
+    </form>
+  </div>
+  <div class="glass-card rounded-3xl p-6 space-y-2.5">
+    {% for m in menu_items %}
+      <div class="p-3.5 rounded-2xl bg-slate-900/75 border border-slate-800 flex items-center justify-between text-xs">
+        <div><strong>{{ m.name_ar }}</strong> ({{ m.name }}) — <span class="text-amber-300 font-mono-sec">{{ m.price }} SAR</span> • مخزون: {{ m.stock_qty }}</div>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="delete_menu">
+          <input type="hidden" name="menu_id" value="{{ m.pk }}">
+          <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-900/80 text-rose-100 font-bold">حذف</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- 5. Promo Codes CRUD -->
+<div id="tab-promos" data-admin-panel class="hidden space-y-6">
+  <div class="glass-gold rounded-3xl p-6">
+    <h2 class="text-lg font-extrabold mb-3">إضافة كود خصم ترويجي</h2>
+    <form method="post" class="grid sm:grid-cols-5 gap-3 items-end">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_promo">
+      <input type="text" name="code" placeholder="الكود (مثال: GOLD25)" class="input-dark text-xs font-mono-sec uppercase" required>
+      <input type="text" name="description" placeholder="الوصف" class="input-dark text-xs" required>
+      <input type="number" min="1" max="75" name="discount_percent" placeholder="نسبة الخصم %" class="input-dark text-xs" required>
+      <input type="date" name="valid_until" class="input-dark text-xs font-mono-sec" required>
+      <input type="hidden" name="max_uses" value="100">
+      <input type="hidden" name="is_active" value="on">
+      <button type="submit" class="btn-gold py-2.5 px-4 rounded-xl text-xs">إنشاء الكود</button>
+    </form>
+  </div>
+  <div class="glass-card rounded-3xl p-6 space-y-2.5">
+    {% for p in promos %}
+      <div class="p-3.5 rounded-2xl bg-slate-900/75 border border-slate-800 flex items-center justify-between text-xs">
+        <div><span class="font-mono-sec text-amber-300 font-bold">{{ p.code }}</span> (-{{ p.discount_percent }}%) • {{ p.description }} • ينتهي {{ p.valid_until }}</div>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="delete_promo">
+          <input type="hidden" name="promo_id" value="{{ p.pk }}">
+          <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-900/80 text-rose-100 font-bold">حذف</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

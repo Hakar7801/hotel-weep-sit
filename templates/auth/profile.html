@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}حسابي الشخصي | {{ site_settings.hotel_name_ar|default:"إيجيس بالاس" }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <span class="text-xs font-mono-sec text-amber-300">SELF-SERVICE ACCOUNT • AES-256-GCM ENCRYPTED PII</span>
+      <h1 class="text-3xl font-extrabold mt-1">إدارة حسابي الشخصي</h1>
+      <p class="text-xs text-slate-400 mt-1">يمكنك تعديل بياناتك الشخصية وكلمة المرور الخاصة بك فقط بكل أمان.</p>
+    </div>
+    <a href="{% url 'mfa_setup' %}" class="px-5 py-2.5 rounded-xl glass-gold text-xs font-bold text-amber-200">
+      إعدادات المصادقة الثنائية (MFA) &larr;
+    </a>
+  </div>
+
+  {% if form.errors %}
+    <div class="p-4 rounded-2xl bg-rose-950/75 border border-rose-500/40 text-xs text-rose-200">
+      {{ form.errors }}
+    </div>
+  {% endif %}
+
+  <form method="post" class="glass-card rounded-3xl p-7 grid sm:grid-cols-2 gap-4">
+    {% csrf_token %}
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1.5">اسم المستخدم</label>
+      <input type="text" name="username" value="{{ form.username.value|default:'' }}" class="input-dark font-mono-sec" required>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1.5">البريد الإلكتروني</label>
+      <input type="email" name="email" value="{{ form.email.value|default:'' }}" class="input-dark" required>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1.5">الاسم الأول</label>
+      <input type="text" name="first_name" value="{{ form.first_name.value|default:'' }}" class="input-dark" required>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1.5">اسم العائلة</label>
+      <input type="text" name="last_name" value="{{ form.last_name.value|default:'' }}" class="input-dark" required>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1.5">رقم الجوال (مشفر AES-256)</label>
+      <input type="text" name="phone" value="{{ form.phone.value|default:'' }}" class="input-dark font-mono-sec">
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1.5">رقم الهوية / الجواز (مشفر AES-256)</label>
+      <input type="text" name="national_id" value="{{ form.national_id.value|default:'' }}" class="input-dark font-mono-sec">
+    </div>
+    <div class="sm:col-span-2 border-t border-slate-800 pt-4 mt-2">
+      <div class="text-xs font-bold text-amber-300 mb-3">تغيير كلمة المرور (اترك الحقلين فارغين إذا لم ترغب بالتغيير)</div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <input type="password" name="new_password" class="input-dark" placeholder="كلمة المرور الجديدة (10+ أحرف)">
+        <input type="password" name="confirm_password" class="input-dark" placeholder="تأكيد كلمة المرور الجديدة">
+      </div>
+    </div>
+    <div class="sm:col-span-2 pt-2">
+      <button type="submit" class="w-full btn-gold py-3.5 rounded-2xl text-sm">حفظ التغييرات الشخصية</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
