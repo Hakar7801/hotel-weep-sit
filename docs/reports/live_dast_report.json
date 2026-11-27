@@ -1,0 +1,80 @@
+{
+  "generated_at": "2026-11-27T15:51:21.137326+00:00",
+  "target": "http://127.0.0.1:8765",
+  "total": 9,
+  "passed": 9,
+  "results": [
+    {
+      "id": "DAST-01",
+      "category": "Security Headers & CSP",
+      "target": "GET /",
+      "expected": "HTTP 200 + CSP + DENY + nosniff",
+      "actual": "HTTP 200, CSP=True",
+      "status": "PASS"
+    },
+    {
+      "id": "DAST-02",
+      "category": "SQL Injection (Auth)",
+      "target": "POST /auth/login/",
+      "expected": "Rejected login, no auth session",
+      "actual": "HTTP 200, AuthBypass=False",
+      "status": "PASS"
+    },
+    {
+      "id": "DAST-03",
+      "category": "CSRF Protection",
+      "target": "POST /auth/login/ (no token)",
+      "expected": "HTTP 403 Forbidden",
+      "actual": "HTTP 403",
+      "status": "PASS"
+    },
+    {
+      "id": "DAST-04",
+      "category": "Broken Access Control (RBAC)",
+      "target": "GET /soc/ as reception_1",
+      "expected": "HTTP 403 Forbidden",
+      "actual": "HTTP 403",
+      "status": "PASS"
+    },
+    {
+      "id": "DAST-05",
+      "category": "JWT Token Manipulation",
+      "target": "GET /api/v1/rooms/ (tampered JWT)",
+      "expected": "HTTP 401 Unauthorized",
+      "actual": "HTTP 401",
+      "status": "PASS"
+    },
+    {
+      "id": "PENTEST-01",
+      "category": "IDOR Protection (Proxy)",
+      "target": "GET /api/v1/users/1/profile/ as guest_vip",
+      "expected": "HTTP 403 Forbidden",
+      "actual": "HTTP 403",
+      "status": "PASS"
+    },
+    {
+      "id": "PENTEST-02",
+      "category": "Payment Price Tampering",
+      "target": "POST /api/v1/bookings/ (price=1.00)",
+      "expected": "HTTP 400 Blocked + Alert",
+      "actual": "HTTP 400",
+      "status": "PASS"
+    },
+    {
+      "id": "PENTEST-03",
+      "category": "SSRF Metadata Guard",
+      "target": "POST /api/v1/security/ssrf-check/",
+      "expected": "HTTP 400 Blocked",
+      "actual": "HTTP 400",
+      "status": "PASS"
+    },
+    {
+      "id": "PENTEST-04",
+      "category": "Fail-Secure Input Fuzzing",
+      "target": "POST /frontdesk/ (booking_id='1 OR 1=1')",
+      "expected": "Handled safely (no HTTP 500)",
+      "actual": "HTTP 200",
+      "status": "PASS"
+    }
+  ]
+}

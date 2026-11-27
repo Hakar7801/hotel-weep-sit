@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aegis Palace — Live HTTP DAST &amp; PenTest Report</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 36px; color: #0f172a; }
+  h1 { color: #0f172a; border-bottom: 3px solid #d4af37; padding-bottom: 8px; }
+  .meta { background: #f8fafc; border: 1px solid #cbd5e1; padding: 14px; border-radius: 8px; margin-bottom: 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid #cbd5e1; padding: 10px; text-align: left; }
+  th { background: #0f172a; color: #f8fafc; }
+  tr:nth-child(even) { background: #f8fafc; }
+</style>
+</head>
+<body>
+  <h1>Aegis Palace — Live HTTP DAST &amp; Penetration Testing Report</h1>
+  <div class="meta">
+    <strong>Generated At (UTC):</strong> 2026-11-27T15:51:21.137326+00:00<br>
+    <strong>Target Live Server:</strong> http://127.0.0.1:8765<br>
+    <strong>Summary:</strong> 9 / 9 Live HTTP Security Probes Passed
+  </div>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Category</th><th>Target Endpoint</th><th>Expected Defense</th><th>Observed Output</th><th>Result</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>DAST-01</td><td>Security Headers & CSP</td><td><code>GET /</code></td><td>HTTP 200 + CSP + DENY + nosniff</td><td>HTTP 200, CSP=True</td><td style='font-weight:bold;color:#10b981'>PASS</td></tr>
+<tr><td>DAST-02</td><td>SQL Injection (Auth)</td><td><code>POST /auth/login/</code></td><td>Rejected login, no auth session</td><td>HTTP 200, AuthBypass=False</td><td style='font-weight:bold;color:#10b981'>PASS</td></tr>
+<tr><td>DAST-03</td><td>CSRF Protection</td><td><code>POST /auth/login/ (no token)</code></td><td>HTTP 403 Forbidden</td><td>HTTP 403</td><td style='font-weight:bold;color:#10b981'>PASS</td></tr>
+<tr><td>DAST-04</td><td>Broken Access Control (RBAC)</td><td><code>GET /soc/ as reception_1</code></td><td>HTTP 403 Forbidden</td><td>HTTP 403</td><td style='font-weight:bold;color:#10b981'>PASS</td></tr>
+<tr><td>DAST-05</td><td>JWT Token Manipulation</td><td><code>GET /api/v1/rooms/ (tampered JWT)</code></td><td>HTTP 401 Unauthorized</td><td>HTTP 401</td><td style='font-weight:bold;color:#10b981'>PASS</td></tr>
+<tr><td>PENTEST-01</td><td>IDOR Protection (Proxy)</td><td><code>GET /api/v1/users/1/profile/ as guest_vip</code></td><td>HTTP 403 Forbidden</td><td>HTTP 403</td><td style='font-weight:bold;color:#10b981'>PASS</td></tr>
+<tr><td>PENTEST-02</td><td>Payment Price Tampering</td><td><code>POST /api/v1/bookings/ (price=1.00)</code></td><td>HTTP 400 Blocked + Alert</td><td>HTTP 400</td><td style='font-weight:bold;color:#10b981'>PASS</td></tr>
+<tr><td>PENTEST-03</td><td>SSRF Metadata Guard</td><td><code>POST /api/v1/security/ssrf-check/</code></td><td>HTTP 400 Blocked</td><td>HTTP 400</td><td style='font-weight:bold;color:#10b981'>PASS</td></tr>
+<tr><td>PENTEST-04</td><td>Fail-Secure Input Fuzzing</td><td><code>POST /frontdesk/ (booking_id='1 OR 1=1')</code></td><td>Handled safely (no HTTP 500)</td><td>HTTP 200</td><td style='font-weight:bold;color:#10b981'>PASS</td></tr>
+    </tbody>
+  </table>
+</body>
+</html>
