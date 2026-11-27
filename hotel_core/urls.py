@@ -11,11 +11,12 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     # Core Luxury Portal
     path("", hotel_views.home_view, name="home"),
-    # Auth & MFA
+    # Auth, Profile & MFA
     path("auth/login/", sec_views.login_view, name="login"),
     path("auth/register/", sec_views.register_view, name="register"),
     path("auth/logout/", sec_views.logout_view, name="logout"),
     path("auth/mfa/", sec_views.mfa_setup_view, name="mfa_setup"),
+    path("account/profile/", sec_views.profile_view, name="profile"),
     # Subsystem 1: Booking & Payments
     path("rooms/", hotel_views.rooms_booking_view, name="rooms"),
     path("bookings/", hotel_views.my_bookings_view, name="my_bookings"),
@@ -25,9 +26,12 @@ urlpatterns = [
     # Subsystem 3 & 4: Restaurant POS & Additional Services
     path("restaurant/", hotel_views.restaurant_view, name="restaurant"),
     path("services/", hotel_views.additional_services_view, name="additional_services"),
-    # Subsystem 5 & 6: Staff/Shifts, Executive Reporting & SOC Security Center
+    # Subsystem 5 & 6: Staff/Shifts, Executive Reporting, Site CMS, Users & SOC Security Center
     path("admin-dashboard/", hotel_views.admin_dashboard_view, name="admin_dashboard"),
     path("admin-dashboard/export-csv/", hotel_views.export_financial_csv_view, name="export_financial_csv"),
+    path("site-control/", hotel_views.site_control_view, name="site_control"),
+    path("admin-users/", sec_views.admin_users_manage_view, name="admin_users_manage"),
+    path("admin-users/<int:user_id>/edit/", sec_views.admin_user_edit_view, name="admin_user_edit"),
     path("soc/", sec_views.security_soc_view, name="security_soc"),
     path("staff-shifts/", sec_views.staff_shifts_view, name="staff_shifts"),
     # Versioned Secure REST API (v1 - OAuth2/JWT + Rate Limit + Input Validation)
