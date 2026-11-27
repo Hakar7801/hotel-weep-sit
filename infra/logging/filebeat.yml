@@ -1,0 +1,12 @@
+filebeat.inputs:
+  - type: filestream
+    id: aegis-security-audit
+    paths:
+      - /app/logs/security_audit.log
+    parsers:
+      - ndjson:
+          keys_under_root: true
+          add_error_key: true
+
+output.logstash:
+  hosts: ["logstash:5044"]

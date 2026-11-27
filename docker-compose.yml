@@ -1,0 +1,90 @@
+# Phase 5: Secure Docker Compose with Strict Network Segmentation (DMZ / App / Data)
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: aegis_nginx_dmz
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - static_vol:/app/staticfiles:ro
+    depends_on:
+      - web
+    networks:
+      - dmz_net
+      - app_net
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+    restart: unless-stopped
+
+  web:
+    build: .
+    container_name: aegis_django_app
+    env_file:
+      - .env.example
+    environment:
+      - DJANGO_ENV=production
+      - DJANGO_DEBUG=False
+      - USE_POSTGRES=True
+      - POSTGRES_HOST=db
+      - REDIS_URL=redis://redis:6379/1
+    volumes:
+      - static_vol:/app/staticfiles
+      - logs_vol:/app/logs
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks:
+      - app_net
+      - data_net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    container_name: aegis_postgres_db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aegis_hotel_db}
+      POSTGRES_USER: ${POSTGRES_USER:-aegis_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-strong-db-password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aegis_app} -d ${POSTGRES_DB:-aegis_hotel_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - data_net  # Completely isolated from DMZ!
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: aegis_redis_cache
+    command: ["redis-server", "--appendonly", "yes"]
+    networks:
+      - data_net
+    restart: unless-stopped
+
+networks:
+  dmz_net:
+    driver: bridge
+  app_net:
+    driver: bridge
+    internal: true
+  data_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  postgres_data:
+  static_vol:
+  logs_vol:

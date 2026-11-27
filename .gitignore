@@ -1,0 +1,38 @@
+# Python & Django
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+db.sqlite3
+db.sqlite3-journal
+backups/
+staticfiles/
+media/
+*.log
+
+# Secrets & Environment (Never commit!)
+.env
+.env.local
+.env.production
+*.pem
+*.key
+*.crt
+secrets.yaml
+k8s/secrets.yaml
+
+# Test & Security Scan Outputs
+.pytest_cache/
+.coverage
+htmlcov/
+reports/bandit-*.json
+reports/zap-*
+.scannerwork/
+
+# IDE
+.vscode/
+.idea/
+*.swp

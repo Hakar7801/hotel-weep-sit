@@ -1,0 +1,21 @@
+{
+  "Name": "AegisPalaceWAFPolicy",
+  "Scope": "REGIONAL",
+  "DefaultAction": { "Allow": {} },
+  "Rules": [
+    { "Name": "AWSManagedRulesCommonRuleSet", "Priority": 1 },
+    { "Name": "AWSManagedRulesSQLiRuleSet", "Priority": 2 },
+    { "Name": "AWSManagedRulesKnownBadInputsRuleSet", "Priority": 3 },
+    {
+      "Name": "RateLimit100ReqPerMin",
+      "Priority": 4,
+      "Action": { "Block": {} },
+      "Statement": {
+        "RateBasedStatement": {
+          "Limit": 100,
+          "AggregateKeyType": "IP"
+        }
+      }
+    }
+  ]
+}

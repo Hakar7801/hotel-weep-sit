@@ -1,0 +1,31 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadOnlyHotelSecretsLeastPrivilege",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:GetSecretValue"
+      ],
+      "Resource": "arn:aws:secretsmanager:me-south-1:123456789012:secret:aegis-palace/prod-*"
+    },
+    {
+      "Sid": "KmsDecryptPiiKeyOnly",
+      "Effect": "Allow",
+      "Action": [
+        "kms:Decrypt",
+        "kms:GenerateDataKey"
+      ],
+      "Resource": "arn:aws:kms:me-south-1:123456789012:key/aegis-pii-aes256-key"
+    },
+    {
+      "Sid": "CloudWatchAuditLogsWriteOnly",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:me-south-1:123456789012:log-group:/aegis-palace/security:*"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aegis-config
+  namespace: aegis-hotel
+data:
+  DJANGO_ENV: "production"
+  DJANGO_DEBUG: "False"
+  DJANGO_ALLOWED_HOSTS: "aegispalace.sa,api.aegispalace.sa"
+  USE_POSTGRES: "True"
+  POSTGRES_HOST: "aegis-postgres-svc"
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: "aegis_hotel_db"
+  SSRF_ALLOWED_HOSTS: "api.stripe.com,api-m.sandbox.paypal.com"

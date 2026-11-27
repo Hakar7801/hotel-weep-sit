@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: aegis-web-svc
+  namespace: aegis-hotel
+spec:
+  type: ClusterIP
+  selector:
+    app: aegis-web
+  ports:
+    - port: 80
+      targetPort: 8000
+      protocol: TCP

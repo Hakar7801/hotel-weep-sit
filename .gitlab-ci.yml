@@ -1,0 +1,85 @@
+# Phase 5: DevSecOps CI/CD Pipeline (GitLab CI)
+stages:
+  - sast
+  - dependency_scan
+  - security_test
+  - container_build
+  - container_scan
+  - dast
+  - deploy
+
+variables:
+  IMAGE_TAG: "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+
+bandit_sast:
+  stage: sast
+  image: python:3.13-slim
+  script:
+    - pip install bandit
+    - bandit -r hotel_core security_suite hotel_ops -f json -o bandit-report.json -ll
+  artifacts:
+    paths: [bandit-report.json]
+    when: always
+
+sonarqube_check:
+  stage: sast
+  image: sonarsource/sonar-scanner-cli:latest
+  script:
+    - sonar-scanner -Dproject.settings=infra/sonar-project.properties
+  allow_failure: true
+
+owasp_dependency_check:
+  stage: dependency_scan
+  image: owasp/dependency-check:latest
+  script:
+    - /usr/share/dependency-check/bin/dependency-check.sh --project "Aegis Palace" --scan requirements.txt --format HTML --out dep-check-report
+  artifacts:
+    paths: [dep-check-report/]
+
+pytest_security_suite:
+  stage: security_test
+  image: python:3.13-slim
+  script:
+    - pip install -r requirements.txt
+    - pytest --junitxml=pytest-security.xml
+  artifacts:
+    reports:
+      junit: pytest-security.xml
+
+docker_build:
+  stage: container_build
+  image: docker:27
+  services:
+    - docker:27-dind
+  script:
+    - docker build -t "$IMAGE_TAG" .
+    - docker save "$IMAGE_TAG" -o image.tar
+  artifacts:
+    paths: [image.tar]
+
+trivy_image_scan:
+  stage: container_scan
+  image: aquasec/trivy:latest
+  script:
+    - trivy image --input image.tar --severity HIGH,CRITICAL --exit-code 1
+
+owasp_zap_dast:
+  stage: dast
+  image: zaproxy/zap-stable
+  script:
+    - zap-baseline.py -t http://aegis-staging.internal:8000 -r zap-report.html || true
+  artifacts:
+    paths: [zap-report.html]
+
+deploy_production:
+  stage: deploy
+  image: bitnami/kubectl:latest
+  only:
+    - main
+  when: manual
+  script:
+    - kubectl apply -f k8s/namespace.yaml
+    - kubectl apply -f k8s/configmap.yaml
+    - kubectl apply -f k8s/network-policy.yaml
+    - kubectl apply -f k8s/deployment.yaml
+    - kubectl apply -f k8s/service.yaml
