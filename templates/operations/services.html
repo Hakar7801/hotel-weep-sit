@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}الخدمات الإضافية VIP | Aegis Palace{% endblock %}
+
+{% block content %}
+<div class="mb-7">
+  <span class="text-xs font-mono-sec text-purple-300">SUBSYSTEM 04 • LAUNDRY • JACUZZI • TRANSPORT • ENTERTAINMENT</span>
+  <h1 class="text-3xl font-extrabold mt-1">الخدمات الإضافية والرفاهية</h1>
+</div>
+
+<div class="grid lg:grid-cols-12 gap-6">
+  <div class="lg:col-span-7 space-y-4">
+    <div class="grid sm:grid-cols-2 gap-4">
+      {% for svc in catalog %}
+        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <span class="text-[11px] font-mono-sec text-purple-300">{{ svc.get_category_display }}</span>
+            <h3 class="font-bold text-base mt-1">{{ svc.name_ar }}</h3>
+            <p class="text-xs text-slate-400 mt-1">{{ svc.name }} • {{ svc.duration_label }}</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
+            <span class="text-lg font-extrabold text-amber-300">{{ svc.unit_price }} SAR</span>
+            <span class="text-[11px] text-emerald-400">يُرحّل للفاتورة تلقائياً</span>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="glass-card rounded-3xl p-6">
+      <h2 class="text-lg font-extrabold mb-3">الخدمات المحجوزة مؤخراً</h2>
+      <div class="space-y-2 text-xs">
+        {% for req in recent_requests %}
+          <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 flex justify-between items-center">
+            <div>
+              <div class="font-bold">{{ req.service.name_ar }} (x{{ req.quantity }})</div>
+              <div class="text-slate-400">غرفة {{ req.booking.room.room_number }} • الموعد: {{ req.scheduled_for }}</div>
+            </div>
+            <div class="font-mono-sec text-emerald-400 font-bold">+{{ req.total_price }} SAR</div>
+          </div>
+        {% empty %}
+          <div class="text-slate-400">لا توجد طلبات خدمات إضافية بعد.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="lg:col-span-5">
+    <div class="glass-gold rounded-3xl p-6 sticky top-24">
+      <h2 class="text-xl font-extrabold mb-1">حجز خدمة إضافية</h2>
+      <p class="text-xs text-slate-300 mb-5">مغاسل، جاكوزي، نقل فاخر أو ترفيه — مع ترحيل تلقائي للحساب.</p>
+      {% if eligible_bookings %}
+        <form method="post" class="space-y-4">
+          {% csrf_token %}
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">الحجز النشط</label>
+            <select name="booking_id" class="input-dark text-xs" required>
+              {% for b in eligible_bookings %}
+                <option value="{{ b.pk }}">غرفة {{ b.room.room_number }} — {{ b.booking_ref }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">الخدمة</label>
+            <select name="service_id" class="input-dark text-xs" required>
+              {% for svc in catalog %}
+                <option value="{{ svc.pk }}">{{ svc.name_ar }} — {{ svc.unit_price }} SAR</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">العدد</label>
+              <input type="number" name="quantity" value="1" min="1" max="10" class="input-dark text-xs" required>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">الموعد المفضل</label>
+              <input type="text" name="scheduled_for" value="Today 20:00" class="input-dark text-xs" required>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">ملاحظات</label>
+            <input type="text" name="notes" class="input-dark text-xs" placeholder="ملاحظات للكونسيرج...">
+          </div>
+          <button type="submit" class="w-full btn-gold py-3 rounded-xl text-xs">تأكيد الخدمة وإضافتها للفاتورة</button>
+        </form>
+      {% else %}
+        <div class="p-4 rounded-xl bg-slate-900/70 text-xs text-amber-200">يلزم وجود حجز نشط لإضافة خدمات.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

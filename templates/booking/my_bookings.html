@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}حجوزاتي والمدفوعات الآمنة | Aegis Palace{% endblock %}
+
+{% block content %}
+<div class="mb-7">
+  <span class="text-xs font-mono-sec text-amber-300">PCI-DSS COMPLIANT PAYMENT • ZERO CVV STORAGE • SMART LOCK PASS</span>
+  <h1 class="text-3xl font-extrabold mt-1">الحجوزات والفواتير الإلكترونية</h1>
+</div>
+
+<div class="space-y-6">
+  {% for b in bookings %}
+    <div class="glass-card rounded-3xl p-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="font-mono-sec text-sm font-bold text-amber-300">{{ b.booking_ref }}</span>
+            <span class="status-pill bg-slate-800 text-sky-300">{{ b.get_status_display }}</span>
+            <span class="text-xs text-slate-400">غرفة {{ b.room.room_number }} ({{ b.check_in_date }} &larr; {{ b.check_out_date }})</span>
+          </div>
+          <div class="text-xs text-slate-400 mt-1">النزيل: {{ b.guest.get_full_name|default:b.guest.username }}</div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4">
+          <div class="text-left">
+            <div class="text-xs text-slate-400">الإجمالي (شامل الضريبة والخدمات)</div>
+            <div class="text-lg font-extrabold">{{ b.total_amount }} SAR</div>
+          </div>
+          <div class="text-left">
+            <div class="text-xs text-slate-400">المدفوع</div>
+            <div class="text-lg font-extrabold text-emerald-400">{{ b.paid_amount }} SAR</div>
+          </div>
+          <div class="text-left">
+            <div class="text-xs text-slate-400">المتبقي</div>
+            <div class="text-lg font-extrabold {% if b.balance_due > 0 %}text-rose-400{% else %}text-emerald-400{% endif %}">{{ b.balance_due }} SAR</div>
+          </div>
+          <a href="{% url 'invoice_detail' b.pk %}" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold border border-slate-700">عرض الفاتورة الموقعة</a>
+          {% if b.status == 'CONFIRMED' %}
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="cancel">
+              <input type="hidden" name="booking_id" value="{{ b.pk }}">
+              <button type="submit" class="px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-500/30 text-rose-200 text-xs font-bold">إلغاء الحجز</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Smart Lock QR/NFC Pass if Checked In -->
+      {% if b.status == 'CHECKED_IN' and b.active_lock_token %}
+        {% with tok=b.active_lock_token %}
+          <div class="mt-4 p-4 rounded-2xl bg-emerald-950/35 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              {% if b.active_qr_b64 %}
+                <img src="data:image/png;base64,{{ b.active_qr_b64 }}" alt="Smart Lock QR" class="w-20 h-20 rounded-xl bg-white p-1 border border-emerald-400/50 shrink-0">
+              {% endif %}
+              <div>
+                <div class="text-xs font-bold text-emerald-300">مفتاح القفل الذكي النشط (QR / NFC)</div>
+                <div class="font-mono-sec text-xs text-slate-300 mt-1">NFC UID: <strong class="text-amber-300">{{ tok.nfc_uid }}</strong></div>
+                <div class="font-mono-sec text-[11px] text-slate-400 mt-0.5">صالح حتى: {{ tok.expires_at|date:"Y-m-d H:i" }}</div>
+              </div>
+            </div>
+            <div class="font-mono-sec text-[11px] bg-slate-950 px-3 py-2 rounded-xl text-slate-300 max-w-md break-all border border-slate-800">{{ tok.qr_payload }}</div>
+          </div>
+        {% endwith %}
+      {% endif %}
+
+      <!-- Payment Form if Balance Due -->
+      {% if b.balance_due > 0 and b.status != 'CANCELLED' %}
+        <form method="post" class="mt-5 p-5 rounded-2xl bg-slate-900/70 border border-amber-500/20 grid sm:grid-cols-6 gap-3 items-end">
+          {% csrf_token %}
+          <input type="hidden" name="booking_id" value="{{ b.pk }}">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">بوابة الدفع</label>
+            <select name="provider" class="input-dark text-xs">
+              <option value="stripe">Stripe (Tokenized)</option>
+              <option value="paypal">PayPal Checkout</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] text-slate-400 mb-1">رقم البطاقة (PCI-DSS Tokenized)</label>
+            <input type="text" name="card_number" class="input-dark text-xs font-mono-sec" value="4242424242424242" required>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">الشهر / السنة</label>
+            <div class="flex gap-1.5">
+              <input type="number" name="exp_month" class="input-dark text-xs font-mono-sec" value="12" min="1" max="12" required>
+              <input type="number" name="exp_year" class="input-dark text-xs font-mono-sec" value="2028" min="2025" required>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">CVV (لا يُحفظ)</label>
+            <input type="password" name="cvv" class="input-dark text-xs font-mono-sec" value="123" maxlength="4" required>
+          </div>
+          <button type="submit" class="btn-gold py-2.5 px-4 rounded-xl text-xs">سداد {{ b.balance_due }} SAR</button>
+        </form>
+      {% endif %}
+    </div>
+  {% empty %}
+    <div class="glass-card rounded-3xl p-10 text-center text-slate-400">
+      لا توجد حجوزات حالياً. <a href="{% url 'rooms' %}" class="text-amber-300 font-bold hover:underline">احجز غرفتك الآن</a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

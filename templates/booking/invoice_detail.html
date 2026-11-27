@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}الفاتورة الإلكترونية {{ invoice.invoice_number }} | Aegis Palace{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto glass-card rounded-3xl p-8 space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
+    <div>
+      <div class="text-xs font-mono-sec text-amber-300">DIGITALLY SIGNED ELECTRONIC INVOICE</div>
+      <h1 class="text-2xl font-extrabold mt-1">{{ invoice.invoice_number }}</h1>
+      <div class="text-xs text-slate-400">مرجع الحجز: {{ booking.booking_ref }} • تاريخ الإصدار: {{ invoice.issued_at|date:"Y-m-d H:i" }}</div>
+    </div>
+    <div>
+      {% if signature_ok %}
+        <span class="px-4 py-2 rounded-xl bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
+          &#10004; توقيع HMAC-SHA256 سليم (غير متلاعب بها)
+        </span>
+      {% else %}
+        <span class="px-4 py-2 rounded-xl bg-rose-950/80 border border-rose-500/40 text-rose-300 text-xs font-bold">
+          &#9888; تحذير: فشل التحقق من سلامة الفاتورة!
+        </span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="grid sm:grid-cols-2 gap-4 text-xs bg-slate-900/60 p-5 rounded-2xl">
+    <div class="space-y-1.5">
+      <div class="text-slate-400">بيانات النزيل (عبر Proxy Masking):</div>
+      <div class="font-bold text-sm">{{ guest_profile.full_name }}</div>
+      <div class="font-mono-sec text-slate-300">Email: {{ guest_profile.email }}</div>
+      <div class="font-mono-sec text-slate-300">National ID: {{ guest_profile.national_id|default:"—" }}</div>
+    </div>
+    <div class="space-y-1.5">
+      <div class="text-slate-400">بيانات الدفع (PCI-DSS):</div>
+      <div class="font-bold text-sm">{{ invoice.payment_provider|default:"بانتظار الدفع" }}</div>
+      <div class="font-mono-sec text-slate-300">Card: {{ invoice.card_brand }} •••• {{ invoice.card_last4|default:"----" }}</div>
+      <div class="font-mono-sec text-slate-300">Token: {{ invoice.payment_token|default:"—" }}</div>
+    </div>
+  </div>
+
+  <div class="space-y-2 text-sm">
+    <div class="flex justify-between py-2 border-b border-slate-800/70"><span>إقامة الغرفة {{ booking.room.room_number }} ({{ booking.nights }} ليالٍ)</span><span class="font-mono-sec">{{ booking.room_subtotal }} SAR</span></div>
+    <div class="flex justify-between py-2 border-b border-slate-800/70 text-emerald-400"><span>الخصم الترويجي</span><span class="font-mono-sec">-{{ booking.discount_amount }} SAR</span></div>
+    <div class="flex justify-between py-2 border-b border-slate-800/70"><span>المطعم والخدمات الإضافية</span><span class="font-mono-sec">{{ booking.services_total }} SAR</span></div>
+    <div class="flex justify-between py-2 border-b border-slate-800/70"><span>ضريبة القيمة المضافة (15%)</span><span class="font-mono-sec">{{ booking.tax_amount }} SAR</span></div>
+    <div class="flex justify-between py-3 text-lg font-extrabold text-amber-300"><span>الإجمالي النهائي</span><span class="font-mono-sec">{{ booking.total_amount }} SAR</span></div>
+    <div class="flex justify-between text-emerald-400 font-bold"><span>المبلغ المسدد</span><span class="font-mono-sec">{{ booking.paid_amount }} SAR</span></div>
+    <div class="flex justify-between text-rose-400 font-bold"><span>الرصيد المتبقي</span><span class="font-mono-sec">{{ booking.balance_due }} SAR</span></div>
+  </div>
+
+  <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono-sec text-slate-400 break-all">
+    HMAC-SHA256 Digital Seal: {{ invoice.digital_signature }}
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-3 pt-2 no-print">
+    <a href="{% url 'my_bookings' %}" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">العودة إلى حجوزاتي</a>
+    <button type="button" onclick="window.print()" class="btn-gold px-5 py-2.5 rounded-xl text-xs">طباعة الفاتورة / حفظ PDF</button>
+  </div>
+</div>
+{% endblock %}

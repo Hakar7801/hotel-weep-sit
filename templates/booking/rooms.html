@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}الغرف والحجز الإلكتروني | Aegis Palace{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-7">
+  <div>
+    <span class="text-xs font-mono-sec text-amber-300">SUBSYSTEM 01 • SERVER-SIDE PRICING &amp; PROMO VALIDATION</span>
+    <h1 class="text-3xl font-extrabold mt-1">الغرف والأجنحة الفندقية</h1>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    {% for p in promos %}
+      <span class="px-3 py-1.5 rounded-xl glass-gold text-xs font-mono-sec text-amber-200">
+        كود خصم: <strong>{{ p.code }}</strong> (-{{ p.discount_percent }}%)
+      </span>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="flex flex-wrap items-center gap-2 mb-5">
+  <button type="button" onclick="filterRooms('ALL', this)" class="room-filter-btn px-3.5 py-1.5 rounded-xl border text-xs font-bold bg-amber-500/20 text-amber-300 border-amber-400/50 transition">الكل</button>
+  <button type="button" onclick="filterRooms('AVAILABLE', this)" class="room-filter-btn px-3.5 py-1.5 rounded-xl border text-xs font-bold bg-slate-900/70 text-slate-300 border-slate-700 transition">المتاحة فقط</button>
+  <button type="button" onclick="filterRooms('OCCUPIED', this)" class="room-filter-btn px-3.5 py-1.5 rounded-xl border text-xs font-bold bg-slate-900/70 text-slate-300 border-slate-700 transition">المشغولة</button>
+  <button type="button" onclick="filterRooms('MAINTENANCE', this)" class="room-filter-btn px-3.5 py-1.5 rounded-xl border text-xs font-bold bg-slate-900/70 text-slate-300 border-slate-700 transition">تحت الصيانة</button>
+</div>
+
+<div class="grid lg:grid-cols-12 gap-7">
+  <!-- Rooms Catalog -->
+  <div class="lg:col-span-7 space-y-4">
+    {% for room in rooms %}
+      <div class="room-card-item glass-card card-hover rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-room-status="{{ room.status }}">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span class="font-mono-sec text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-amber-300">غرفة {{ room.room_number }} • الطابق {{ room.floor }}</span>
+            <span class="status-pill {% if room.status == 'AVAILABLE' %}bg-emerald-500/15 text-emerald-300{% elif room.status == 'OCCUPIED' %}bg-sky-500/15 text-sky-300{% else %}bg-amber-500/15 text-amber-300{% endif %}">
+              {{ room.get_status_display }}
+            </span>
+          </div>
+          <h2 class="text-lg font-bold">{{ room.get_room_type_display }}</h2>
+          <p class="text-xs text-slate-400">{{ room.description }}</p>
+          <div class="text-[11px] font-mono-sec text-slate-400">{{ room.amenities }}</div>
+        </div>
+        <div class="text-left sm:text-right shrink-0">
+          <div class="text-2xl font-extrabold text-amber-300">{{ room.nightly_rate }} <span class="text-xs text-slate-400">SAR</span></div>
+          <div class="text-[11px] text-slate-400">لليلة الواحدة • السعة {{ room.capacity }}</div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Secure Booking Form -->
+  <div class="lg:col-span-5">
+    <div class="glass-gold rounded-3xl p-6 sticky top-24">
+      <h2 class="text-xl font-extrabold mb-1">إنشاء حجز آمن جديد</h2>
+      <p class="text-xs text-slate-300 mb-5">يتم احتساب السعر والضريبة (15%) والخصم من الخادم حصراً لمنع التلاعب بالأسعار.</p>
+
+      <form method="post" id="bookingForm" class="space-y-4">
+        {% csrf_token %}
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">اختر الغرفة / الجناح</label>
+          <select name="room_id" id="id_room_select" class="input-dark" required>
+            {% for room in rooms %}
+              {% if room.status != 'MAINTENANCE' %}
+                <option value="{{ room.pk }}" data-rate="{{ room.nightly_rate }}">{{ room.room_number }} — {{ room.get_room_type_display }} ({{ room.nightly_rate }} SAR)</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">تاريخ الوصول</label>
+            <input type="date" name="check_in_date" id="id_check_in_date" class="input-dark font-mono-sec" required>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">تاريخ المغادرة</label>
+            <input type="date" name="check_out_date" id="id_check_out_date" class="input-dark font-mono-sec" required>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">قناة الحجز</label>
+            <select name="channel" class="input-dark">
+              <option value="ONLINE">حجز إلكتروني</option>
+              <option value="PHONE">حجز هاتفي</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">كود الخصم (اختياري)</label>
+            <input type="text" name="promo_code" id="id_promo_code" class="input-dark font-mono-sec uppercase" placeholder="AEGIS20">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">طلبات خاصة</label>
+          <input type="text" name="special_requests" class="input-dark" placeholder="إطلالة هادئة، وسائد إضافية...">
+        </div>
+
+        <!-- Live Estimate Preview (Server remains authoritative) -->
+        <div id="bookingEstimateBox" class="hidden p-4 rounded-2xl bg-slate-950/75 border border-amber-500/25 space-y-1.5 text-xs">
+          <div class="flex justify-between text-slate-400"><span>المدة:</span><span id="estNights" class="font-mono-sec text-slate-200"></span></div>
+          <div class="flex justify-between text-slate-400"><span>إجمالي الغرفة:</span><span id="estSubtotal" class="font-mono-sec text-slate-200"></span></div>
+          <div class="flex justify-between text-emerald-400"><span>الخصم الترويجي:</span><span id="estDiscount" class="font-mono-sec"></span></div>
+          <div class="flex justify-between text-slate-400"><span>ضريبة القيمة المضافة (15%):</span><span id="estVat" class="font-mono-sec text-slate-200"></span></div>
+          <div class="flex justify-between pt-2 border-t border-slate-800 text-sm font-extrabold text-amber-300">
+            <span>التقدير (يُعتمد من الخادم):</span><span id="estTotal" class="font-mono-sec"></span>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full btn-gold py-3 rounded-xl text-sm">تأكيد الحجز وإصدار الفاتورة</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

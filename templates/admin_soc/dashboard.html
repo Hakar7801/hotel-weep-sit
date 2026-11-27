@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}لوحة الإدارة والتقارير المالية | Aegis Palace{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-7">
+  <div>
+    <span class="text-xs font-mono-sec text-sky-300">SUBSYSTEM 06 • EXECUTIVE REPORTING &amp; FINANCIAL ANALYTICS</span>
+    <h1 class="text-3xl font-extrabold mt-1">لوحة التحكم الإدارية والتقارير</h1>
+  </div>
+  <div class="flex flex-wrap items-center gap-2.5">
+    <a href="{% url 'export_financial_csv' %}" class="px-4 py-2.5 rounded-xl bg-emerald-950/75 border border-emerald-500/40 hover:bg-emerald-900/70 text-emerald-200 text-xs font-bold">تصدير التقرير المالي CSV</a>
+    <a href="{% url 'security_soc' %}" class="px-5 py-2.5 rounded-xl bg-rose-950/80 border border-rose-500/40 text-rose-200 text-xs font-bold">الانتقال إلى مركز العمليات الأمنية SOC &larr;</a>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+  <div class="glass-gold card-hover rounded-2xl p-5">
+    <div class="text-xs text-slate-300">الإيرادات المحصلة</div>
+    <div class="text-2xl font-extrabold text-emerald-400 mt-1">{{ total_revenue }} SAR</div>
+    <div class="text-[11px] text-slate-400 mt-1">إجمالي الفوترة: {{ total_billed }} SAR</div>
+  </div>
+  <div class="glass-card card-hover rounded-2xl p-5">
+    <div class="text-xs text-slate-400">المستحقات المعلقة (Receivables)</div>
+    <div class="text-2xl font-extrabold text-rose-400 mt-1">{{ pending_receivables }} SAR</div>
+    <div class="text-[11px] text-slate-400 mt-1">محمية بـ Forced Checkout Logic</div>
+  </div>
+  <div class="glass-card card-hover rounded-2xl p-5">
+    <div class="text-xs text-slate-400">نسبة إشغال الغرف</div>
+    <div class="text-2xl font-extrabold text-amber-300 mt-1">{{ occupancy_rate }}%</div>
+    <div class="text-[11px] text-slate-400 mt-1">متاح: {{ available_rooms }} | مشغول: {{ occupied_rooms }} | صيانة: {{ maintenance_rooms }}</div>
+  </div>
+  <div class="glass-card card-hover rounded-2xl p-5">
+    <div class="text-xs text-slate-400">الموظفون والنزلاء</div>
+    <div class="text-2xl font-extrabold text-sky-300 mt-1">{{ total_staff }} / {{ total_guests }}</div>
+    <div class="text-[11px] text-slate-400 mt-1">المطعم: {{ restaurant_revenue }} | إضافية: {{ services_revenue }} SAR</div>
+  </div>
+</div>
+
+<!-- Executive Visual Analytics (Zero-Dependency SVG Charts) -->
+<div class="grid lg:grid-cols-12 gap-6 mb-8">
+  <div class="lg:col-span-5 glass-card rounded-3xl p-6 flex items-center gap-6">
+    <svg viewBox="0 0 100 100" class="w-32 h-32 shrink-0 -rotate-90">
+      <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="10"/>
+      <circle cx="50" cy="50" r="40" fill="none" stroke="#d4af37" stroke-width="10" stroke-linecap="round"
+              stroke-dasharray="{{ occupancy_dash }} 251.3"/>
+    </svg>
+    <div class="space-y-2 text-xs">
+      <h2 class="text-base font-extrabold">مؤشر الإشغال الفوري</h2>
+      <div class="text-2xl font-extrabold text-amber-300 font-mono-sec">{{ occupancy_rate }}%</div>
+      <div class="text-slate-400">غرف متاحة: <strong class="text-emerald-400">{{ available_rooms }}</strong></div>
+      <div class="text-slate-400">غرف مشغولة: <strong class="text-sky-300">{{ occupied_rooms }}</strong></div>
+      <div class="text-slate-400">تحت الصيانة: <strong class="text-amber-300">{{ maintenance_rooms }}</strong></div>
+    </div>
+  </div>
+
+  <div class="lg:col-span-7 glass-card rounded-3xl p-6 space-y-4">
+    <h2 class="text-base font-extrabold">توزيع مصادر الإيرادات (Revenue Breakdown)</h2>
+    <div class="space-y-3 text-xs">
+      <div>
+        <div class="flex justify-between mb-1"><span>إقامة الغرف والأجنحة</span><span class="font-mono-sec text-amber-300">{{ room_revenue }} SAR ({{ room_rev_pct }}%)</span></div>
+        <div class="h-2.5 rounded-full bg-slate-900 overflow-hidden"><div class="h-full bg-amber-400 rounded-full" style="width: {{ room_rev_pct }}%"></div></div>
+      </div>
+      <div>
+        <div class="flex justify-between mb-1"><span>المطاعم والبوفيه وPOS</span><span class="font-mono-sec text-emerald-400">{{ restaurant_revenue }} SAR ({{ rest_rev_pct }}%)</span></div>
+        <div class="h-2.5 rounded-full bg-slate-900 overflow-hidden"><div class="h-full bg-emerald-400 rounded-full" style="width: {{ rest_rev_pct }}%"></div></div>
+      </div>
+      <div>
+        <div class="flex justify-between mb-1"><span>الخدمات الإضافية VIP (جاكوزي، مغاسل، نقل)</span><span class="font-mono-sec text-purple-300">{{ services_revenue }} SAR ({{ svc_rev_pct }}%)</span></div>
+        <div class="h-2.5 rounded-full bg-slate-900 overflow-hidden"><div class="h-full bg-purple-400 rounded-full" style="width: {{ svc_rev_pct }}%"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid lg:grid-cols-2 gap-6">
+  <!-- Unpaid Checked-In Alerts -->
+  <div class="glass-card rounded-3xl p-6">
+    <h2 class="text-lg font-extrabold mb-3">تنبيهات الحسابات المعلقة للنزلاء المقيمين</h2>
+    <div class="space-y-2.5 text-xs">
+      {% for b in unpaid_checked_in %}
+        <div class="p-3.5 rounded-xl bg-amber-950/40 border border-amber-500/30 flex justify-between items-center">
+          <div>
+            <span class="font-bold text-amber-200">{{ b.booking_ref }} — غرفة {{ b.room.room_number }}</span>
+            <div class="text-slate-400">النزيل: {{ b.guest.username }}</div>
+          </div>
+          <span class="font-mono-sec font-bold text-rose-300">مستحق: {{ b.balance_due }} SAR</span>
+        </div>
+      {% empty %}
+        <div class="text-emerald-400 text-xs">جميع النزلاء المقيمين حساباتهم مسددة بالكامل.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Recent Security Alerts Summary -->
+  <div class="glass-card rounded-3xl p-6">
+    <h2 class="text-lg font-extrabold mb-3">أحدث التنبيهات الأمنية الحية</h2>
+    <div class="space-y-2.5 text-xs">
+      {% for a in open_alerts %}
+        <div class="p-3.5 rounded-xl bg-rose-950/40 border border-rose-500/30 flex justify-between items-center">
+          <div>
+            <span class="font-bold text-rose-200">{{ a.title }}</span>
+            <div class="text-slate-400">{{ a.category }} • IP: {{ a.source_ip }}</div>
+          </div>
+          <span class="status-pill bg-rose-500/20 text-rose-300">{{ a.severity }}</span>
+        </div>
+      {% empty %}
+        <div class="text-emerald-400 text-xs">لا توجد تنبيهات أمنية مفتوحة حالياً.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}المطعم ونقاط البيع وخدمة الغرف | Aegis Palace{% endblock %}
+
+{% block content %}
+<div class="mb-7">
+  <span class="text-xs font-mono-sec text-emerald-400">SUBSYSTEM 03 • POS &amp; ROOM SERVICE • AUTO FOLIO BILLING</span>
+  <h1 class="text-3xl font-extrabold mt-1">خدمات المطاعم والبوفيه ونقاط البيع</h1>
+</div>
+
+<div class="grid lg:grid-cols-12 gap-6">
+  <div class="lg:col-span-7 space-y-4">
+    <div class="glass-card rounded-3xl p-6">
+      <h2 class="text-lg font-extrabold mb-4">قائمة الطعام والمخزون (Menu &amp; Inventory)</h2>
+      <div class="space-y-3">
+        {% for item in menu_items %}
+          <div class="p-4 rounded-2xl bg-slate-900/75 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-mono-sec text-amber-300">{{ item.get_category_display }}</div>
+              <div class="font-bold text-base">{{ item.name_ar }} <span class="text-xs text-slate-400">({{ item.name }})</span></div>
+              <div class="text-xs text-slate-400">المخزون المتوفر: <strong class="text-emerald-400">{{ item.stock_qty }}</strong></div>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="text-lg font-extrabold text-amber-300">{{ item.price }} SAR</div>
+              {% if is_pos_staff %}
+                <form method="post" class="flex items-center gap-1">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="restock">
+                  <input type="hidden" name="menu_item_id" value="{{ item.pk }}">
+                  <input type="hidden" name="add_qty" value="10">
+                  <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px]">+10 مخزون</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6">
+      <h2 class="text-lg font-extrabold mb-3">الطلبات المسجلة على حساب النزلاء</h2>
+      <div class="space-y-2.5 text-xs">
+        {% for o in orders %}
+          <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 flex justify-between items-center">
+            <div>
+              <span class="font-mono-sec text-amber-300">{{ o.order_ref }}</span> • غرفة {{ o.booking.room.room_number }} ({{ o.get_service_mode_display }})
+              <div class="text-slate-400 mt-0.5">
+                {% for it in o.items.all %}{{ it.menu_item.name_ar }} x{{ it.quantity }}{% endfor %}
+              </div>
+            </div>
+            <div class="font-mono-sec font-bold text-emerald-400">+{{ o.total_amount }} SAR (على الفاتورة)</div>
+          </div>
+        {% empty %}
+          <div class="text-slate-400">لا توجد طلبات مسجلة بعد.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="lg:col-span-5">
+    <div class="glass-gold rounded-3xl p-6 sticky top-24">
+      <h2 class="text-xl font-extrabold mb-1">تسجيل طلب جديد (POS / Room Service)</h2>
+      <p class="text-xs text-slate-300 mb-5">يُربط الطلب تلقائياً بفاتورة الغرفة المسكنة لمنع التملص من الدفع.</p>
+      {% if eligible_bookings %}
+        <form method="post" class="space-y-4">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="order">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">الغرفة / الحجز المسكن</label>
+            <select name="booking_id" class="input-dark text-xs" required>
+              {% for b in eligible_bookings %}
+                <option value="{{ b.pk }}">غرفة {{ b.room.room_number }} — {{ b.guest.username }} ({{ b.booking_ref }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">الصنف</label>
+            <select name="menu_item_id" class="input-dark text-xs" required>
+              {% for item in menu_items %}
+                <option value="{{ item.pk }}">{{ item.name_ar }} — {{ item.price }} SAR (متاح: {{ item.stock_qty }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">الكمية</label>
+              <input type="number" name="quantity" value="1" min="1" max="20" class="input-dark text-xs" required>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">نوع الخدمة</label>
+              <select name="service_mode" class="input-dark text-xs">
+                <option value="ROOM_SERVICE">خدمة الغرف</option>
+                <option value="POS">نقطة بيع المطعم POS</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="w-full btn-gold py-3 rounded-xl text-xs">تأكيد الطلب وإضافته للحساب</button>
+        </form>
+      {% else %}
+        <div class="p-4 rounded-xl bg-slate-900/70 text-xs text-amber-200">لا توجد غرف مسكنة حالياً لتسجيل طلبات عليها.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

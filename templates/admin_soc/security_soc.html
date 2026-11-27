@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}مركز العمليات الأمنية SOC | Aegis Palace{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-7">
+  <div>
+    <span class="text-xs font-mono-sec text-rose-400">PHASE 6 • REAL-TIME MONITORING • NON-REPUDIATION AUDIT TRAIL</span>
+    <h1 class="text-3xl font-extrabold mt-1">مركز العمليات الأمنية والمراقبة (SOC)</h1>
+  </div>
+  <div class="flex items-center gap-2">
+    <span class="px-4 py-2 rounded-xl {% if integrity_valid %}bg-emerald-950/70 border border-emerald-500/40 text-emerald-300{% else %}bg-rose-950/80 border border-rose-500/40 text-rose-300{% endif %} text-xs font-bold font-mono-sec">
+      {% if integrity_valid %}&#10004; Audit Hash-Chain Verified{% else %}&#9888; Audit Chain Compromised{% endif %}
+    </span>
+  </div>
+</div>
+
+<!-- SOC Metrics -->
+<div class="grid sm:grid-cols-4 gap-4 mb-7">
+  <div class="glass-card rounded-2xl p-5">
+    <div class="text-xs text-slate-400">التنبيهات المفتوحة</div>
+    <div class="text-2xl font-extrabold text-rose-400 mt-1">{{ open_alerts }}</div>
+  </div>
+  <div class="glass-card rounded-2xl p-5">
+    <div class="text-xs text-slate-400">هجمات محبطة (Blocked)</div>
+    <div class="text-2xl font-extrabold text-amber-300 mt-1">{{ blocked_events }}</div>
+  </div>
+  <div class="glass-card rounded-2xl p-5">
+    <div class="text-xs text-slate-400">إجمالي سجلات التدقيق</div>
+    <div class="text-2xl font-extrabold text-sky-300 mt-1">{{ total_logs }}</div>
+  </div>
+  <div class="glass-card rounded-2xl p-5">
+    <div class="text-xs text-slate-400">حالة قاعدة البيانات (Singleton)</div>
+    <div class="text-xl font-extrabold text-emerald-400 mt-1 font-mono-sec">{{ db_health.vendor|upper }} • {{ db_health.status|upper }}</div>
+  </div>
+</div>
+
+<div class="grid lg:grid-cols-12 gap-6 mb-8">
+  <!-- Live Alerts -->
+  <div class="lg:col-span-7 glass-card rounded-3xl p-6">
+    <h2 class="text-lg font-extrabold mb-4">تنبيهات الاختراق والحوادث الأمنية (Security Alerts)</h2>
+    <div class="space-y-3 max-h-[420px] overflow-y-auto">
+      {% for a in alerts %}
+        <div class="p-4 rounded-2xl bg-slate-900/75 border {% if a.is_resolved %}border-slate-800 opacity-65{% else %}border-rose-500/40{% endif %} flex flex-wrap justify-between items-center gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="status-pill {% if a.severity == 'CRITICAL' %}bg-rose-600 text-white{% elif a.severity == 'HIGH' %}bg-amber-500/20 text-amber-300{% else %}bg-sky-500/20 text-sky-300{% endif %}">{{ a.severity }}</span>
+              <span class="font-bold text-sm">{{ a.title }}</span>
+            </div>
+            <div class="text-xs text-slate-400">{{ a.description }}</div>
+            <div class="text-[11px] font-mono-sec text-slate-500">{{ a.created_at|date:"Y-m-d H:i:s" }} | IP: {{ a.source_ip }} | Category: {{ a.category }}</div>
+          </div>
+          {% if not a.is_resolved %}
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="resolve_alert">
+              <input type="hidden" name="alert_id" value="{{ a.pk }}">
+              <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-xs font-bold text-white">إغلاق ومعالجة</button>
+            </form>
+          {% else %}
+            <span class="text-xs text-emerald-400 font-bold">تمت المعالجة</span>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- SSRF Whitelist Guard & Singleton Policy -->
+  <div class="lg:col-span-5 space-y-5">
+    <div class="glass-gold rounded-3xl p-6">
+      <h2 class="text-lg font-extrabold mb-1">اختبار حارس SSRF (OWASP #10)</h2>
+      <p class="text-xs text-slate-300 mb-4">جرّب رابطاً داخلياً مثل <code class="font-mono-sec text-rose-300">http://169.254.169.254/latest/meta-data/</code> مقابل رابط موثوق <code class="font-mono-sec text-emerald-300">https://api.stripe.com/v1/charges</code>.</p>
+      <form method="post" class="space-y-3">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="ssrf_test">
+        <input type="text" name="callback_url" class="input-dark text-xs font-mono-sec" value="http://169.254.169.254/latest/meta-data/" required>
+        <button type="submit" class="w-full btn-gold py-2.5 rounded-xl text-xs">فحص الرابط عبر SSRF Whitelist</button>
+      </form>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6">
+      <h3 class="text-sm font-extrabold mb-3">سياسات الأمان الإلزامية (Singleton Config Vault)</h3>
+      <div class="space-y-2 text-xs font-mono-sec">
+        {% for k, v in vault_policy.items %}
+          <div class="flex justify-between p-2 rounded-lg bg-slate-900/70">
+            <span class="text-slate-400">{{ k }}</span>
+            <span class="text-amber-300">{{ v }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chained Audit Logs Table -->
+<div class="glass-card rounded-3xl p-6">
+  <h2 class="text-lg font-extrabold mb-4">سجل التدقيق غير القابل للإنكار (Chained HMAC Audit Trail)</h2>
+  <div class="overflow-x-auto">
+    <table class="w-full text-xs text-right">
+      <thead class="text-slate-400 border-b border-slate-800">
+        <tr>
+          <th class="py-2.5 px-3">الوقت</th>
+          <th class="py-2.5 px-3">المستخدم / الدور</th>
+          <th class="py-2.5 px-3">العملية</th>
+          <th class="py-2.5 px-3">المورد</th>
+          <th class="py-2.5 px-3">الحالة</th>
+          <th class="py-2.5 px-3">IP</th>
+          <th class="py-2.5 px-3">توقيع HMAC</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/70 font-mono-sec">
+        {% for log in logs %}
+          <tr class="hover:bg-slate-900/50">
+            <td class="py-2.5 px-3 text-slate-400">{{ log.timestamp|date:"m-d H:i:s" }}</td>
+            <td class="py-2.5 px-3">{{ log.actor_username }} <span class="text-slate-500">[{{ log.actor_role }}]</span></td>
+            <td class="py-2.5 px-3 text-amber-300">{{ log.action }}</td>
+            <td class="py-2.5 px-3">{{ log.resource }}</td>
+            <td class="py-2.5 px-3">
+              <span class="status-pill {% if log.status == 'SUCCESS' %}bg-emerald-500/20 text-emerald-300{% elif log.status == 'BLOCKED' %}bg-rose-500/20 text-rose-300{% else %}bg-amber-500/20 text-amber-300{% endif %}">
+                {{ log.status }}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-slate-400">{{ log.ip_address }}</td>
+            <td class="py-2.5 px-3 text-slate-500">{{ log.record_hash|slice:":14" }}...</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

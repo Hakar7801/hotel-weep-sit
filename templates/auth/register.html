@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}إنشاء حساب نزيل آمن | Aegis Palace{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto glass-card rounded-3xl p-8">
+  <span class="text-xs font-mono-sec text-emerald-400">AES-256-GCM PII ENCRYPTION • GDPR COMPLIANT</span>
+  <h1 class="text-2xl font-extrabold mt-1 mb-2">إنشاء حساب نزيل جديد</h1>
+  <p class="text-xs text-slate-400 mb-6">يتم تشفير رقم الهوية الوطنية ورقم الهاتف بخوارزمية AES-256-GCM قبل الحفظ في قاعدة البيانات، وتجزئة كلمة المرور عبر Argon2id.</p>
+
+  {% if form.errors %}
+    <div class="mb-4 p-4 rounded-xl bg-rose-950/70 border border-rose-500/40 text-xs text-rose-200">
+      {{ form.errors }}
+    </div>
+  {% endif %}
+
+  <form method="post" class="grid sm:grid-cols-2 gap-4">
+    {% csrf_token %}
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">اسم المستخدم</label>
+      <input type="text" name="username" class="input-dark" required>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">البريد الإلكتروني</label>
+      <input type="email" name="email" class="input-dark" required>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">الاسم الأول</label>
+      <input type="text" name="first_name" class="input-dark" required>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">اسم العائلة</label>
+      <input type="text" name="last_name" class="input-dark" required>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">رقم الجوال (سيتم تشفيره)</label>
+      <input type="text" name="phone" class="input-dark font-mono-sec" required placeholder="+9665XXXXXXXX">
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">رقم الهوية / الجواز (AES-256)</label>
+      <input type="text" name="national_id" class="input-dark font-mono-sec" required placeholder="10XXXXXXXX">
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">كلمة المرور (10+ أحرف معقدة)</label>
+      <input type="password" name="password" class="input-dark" required>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-300 mb-1">تأكيد كلمة المرور</label>
+      <input type="password" name="confirm_password" class="input-dark" required>
+    </div>
+    <div class="sm:col-span-2 flex items-center gap-2 pt-2">
+      <input type="checkbox" name="gdpr_consent" id="gdpr" required checked class="w-4 h-4 accent-amber-400">
+      <label for="gdpr" class="text-xs text-slate-300">أوافق على معالجة بياناتي المشفرة وفق سياسة الخصوصية ولوائح GDPR.</label>
+    </div>
+    <div class="sm:col-span-2 pt-2">
+      <button type="submit" class="w-full btn-gold py-3 rounded-xl text-sm">إنشاء الحساب وتشفير البيانات</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

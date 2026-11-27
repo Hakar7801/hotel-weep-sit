@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}إدارة الموظفين والورديات RBAC | Aegis Palace{% endblock %}
+
+{% block content %}
+<div class="mb-7">
+  <span class="text-xs font-mono-sec text-indigo-300">SUBSYSTEM 05 • STRICT RBAC &amp; WORK SHIFTS</span>
+  <h1 class="text-3xl font-extrabold mt-1">إدارة الموظفين والصلاحيات والورديات</h1>
+</div>
+
+<div class="grid lg:grid-cols-12 gap-6">
+  <div class="lg:col-span-7 space-y-6">
+    <div class="glass-card rounded-3xl p-6">
+      <h2 class="text-lg font-extrabold mb-4">حسابات الموظفين ومستويات الصلاحية (RBAC)</h2>
+      <div class="space-y-3">
+        {% for s in staff_users %}
+          <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="font-bold text-sm">{{ s.get_full_name|default:s.username }} <span class="font-mono-sec text-xs text-slate-400">({{ s.username }})</span></div>
+              <div class="text-xs text-slate-400">{{ s.department }} • {{ s.email }}</div>
+            </div>
+            <form method="post" class="flex items-center gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="change_role">
+              <input type="hidden" name="user_id" value="{{ s.pk }}">
+              <select name="new_role" class="input-dark text-xs py-1.5 px-2.5 w-auto">
+                {% for code, label in roles %}
+                  <option value="{{ code }}" {% if s.role == code %}selected{% endif %}>{{ code }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 hover:text-slate-950 text-xs font-bold transition">تحديث</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6">
+      <h2 class="text-lg font-extrabold mb-4">جدول ورديات العمل (Work Shifts)</h2>
+      <div class="space-y-2 text-xs">
+        {% for sh in shifts %}
+          <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-800 flex justify-between items-center">
+            <div>
+              <span class="font-bold text-amber-300">{{ sh.staff.username }}</span> • {{ sh.station }}
+              <div class="text-slate-400">{{ sh.get_shift_type_display }}</div>
+            </div>
+            <span class="font-mono-sec text-slate-300">{{ sh.shift_date }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="lg:col-span-5 space-y-6">
+    <div class="glass-gold rounded-3xl p-6">
+      <h2 class="text-lg font-extrabold mb-3">إضافة موظف جديد</h2>
+      <form method="post" class="space-y-3">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_staff">
+        <div class="grid grid-cols-2 gap-2.5">
+          <input type="text" name="username" placeholder="اسم المستخدم" class="input-dark text-xs" required>
+          <input type="email" name="email" placeholder="البريد الإلكتروني" class="input-dark text-xs" required>
+          <input type="text" name="first_name" placeholder="الاسم الأول" class="input-dark text-xs" required>
+          <input type="text" name="last_name" placeholder="اسم العائلة" class="input-dark text-xs" required>
+        </div>
+        <select name="role" class="input-dark text-xs" required>
+          {% for code, label in roles %}
+            {% if code != 'GUEST' %}<option value="{{ code }}">{{ label }}</option>{% endif %}
+          {% endfor %}
+        </select>
+        <input type="text" name="department" placeholder="القسم (مثال: Front Desk)" class="input-dark text-xs" required>
+        <input type="password" name="password" placeholder="كلمة مرور قوية (10+ أحرف)" class="input-dark text-xs" required>
+        <button type="submit" class="w-full btn-gold py-2.5 rounded-xl text-xs">إنشاء حساب الموظف</button>
+      </form>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6">
+      <h2 class="text-lg font-extrabold mb-3">جدولة وردية عمل</h2>
+      <form method="post" class="space-y-3">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="assign_shift">
+        <select name="staff" class="input-dark text-xs" required>
+          {% for s in staff_users %}<option value="{{ s.pk }}">{{ s.username }} ({{ s.role }})</option>{% endfor %}
+        </select>
+        <div class="grid grid-cols-2 gap-2.5">
+          <input type="date" name="shift_date" class="input-dark text-xs font-mono-sec" required>
+          <select name="shift_type" class="input-dark text-xs">
+            <option value="MORNING">صباحية</option>
+            <option value="EVENING">مسائية</option>
+            <option value="NIGHT">ليلية</option>
+          </select>
+        </div>
+        <input type="text" name="station" value="Main Lobby Front Desk" class="input-dark text-xs" required>
+        <input type="text" name="notes" placeholder="ملاحظات الوردية" class="input-dark text-xs">
+        <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">حفظ الوردية</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

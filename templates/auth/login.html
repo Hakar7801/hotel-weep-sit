@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}تسجيل الدخول الآمن | Aegis Palace{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto grid md:grid-cols-12 gap-6 items-start">
+  <div class="md:col-span-7 glass-card rounded-3xl p-7">
+    <div class="mb-6">
+      <span class="text-xs font-mono-sec text-amber-300">ARGON2ID + LOCKOUT + CAPTCHA + TOTP MFA</span>
+      <h1 class="text-2xl font-extrabold mt-1">تسجيل الدخول الآمن</h1>
+      <p class="text-xs text-slate-400 mt-1">يتم قفل الحساب تلقائياً بعد 5 محاولات فاشلة وتفعيل التحقق CAPTCHA بعد محاولتين.</p>
+    </div>
+
+    <form method="post" class="space-y-4">
+      {% csrf_token %}
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1.5">اسم المستخدم</label>
+        <input type="text" name="username" id="id_username" value="{{ form.username.value|default:'' }}" class="input-dark" required placeholder="e.g. admin_aegis">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1.5">كلمة المرور</label>
+        <input type="password" name="password" id="id_password" class="input-dark" required placeholder="••••••••••••">
+      </div>
+
+      {% if mfa_prompt %}
+        <div class="p-4 rounded-2xl bg-sky-950/60 border border-sky-500/40">
+          <label class="block text-xs font-bold text-sky-200 mb-1.5">رمز المصادقة الثنائية (TOTP 6-Digit Code)</label>
+          <input type="text" name="mfa_code" class="input-dark font-mono-sec" placeholder="123456" autofocus>
+        </div>
+      {% else %}
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1.5">رمز MFA (إذا كان مفعلاً على الحساب)</label>
+          <input type="text" name="mfa_code" class="input-dark font-mono-sec" placeholder="اختياري ما لم يتم تفعيل MFA">
+        </div>
+      {% endif %}
+
+      {% if captcha_required %}
+        <div class="p-4 rounded-2xl bg-amber-950/50 border border-amber-500/40">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-amber-200">التحقق الأمني (Anti-Brute-Force CAPTCHA)</label>
+            <span class="font-mono-sec text-sm font-bold text-amber-300 bg-slate-900 px-3 py-1 rounded-lg">{{ captcha_question }}</span>
+          </div>
+          <input type="text" name="captcha_answer" class="input-dark font-mono-sec" required placeholder="أدخل ناتج العملية الحسابية">
+        </div>
+      {% endif %}
+
+      <button type="submit" class="w-full btn-gold py-3 rounded-xl text-sm">تسجيل الدخول</button>
+    </form>
+
+    <div class="mt-5 text-center text-xs text-slate-400">
+      نزيل جديد؟ <a href="{% url 'register' %}" class="text-amber-300 font-bold hover:underline">أنشئ حساباً مشفراً الآن</a>
+    </div>
+  </div>
+
+  <!-- Academic Demo Quick Accounts Panel -->
+  <div class="md:col-span-5 glass-gold rounded-3xl p-6 space-y-3">
+    <div class="text-xs font-mono-sec text-amber-300">ACADEMIC DEMO ACCOUNTS</div>
+    <h2 class="text-lg font-bold">حسابات العرض التجريبي السريع</h2>
+    <p class="text-xs text-slate-300">انقر على أي دور لتعبئة بيانات الدخول فوراً واختبار صلاحيات RBAC:</p>
+
+    <div class="space-y-2 text-xs">
+      <button type="button" onclick="fillDemoLogin('admin_aegis','Aegis@Admin2026!')" class="w-full text-right p-3 rounded-xl glass-card hover:border-amber-400/60 transition flex items-center justify-between">
+        <div>
+          <div class="font-bold text-amber-300">مدير النظام (ADMIN)</div>
+          <div class="font-mono-sec text-[11px] text-slate-400">admin_aegis</div>
+        </div>
+        <span class="text-slate-400">صلاحيات كاملة</span>
+      </button>
+      <button type="button" onclick="fillDemoLogin('sec_officer','Aegis@Sec2026!')" class="w-full text-right p-3 rounded-xl glass-card hover:border-rose-400/60 transition flex items-center justify-between">
+        <div>
+          <div class="font-bold text-rose-300">ضابط الأمن السيبراني (SOC)</div>
+          <div class="font-mono-sec text-[11px] text-slate-400">sec_officer</div>
+        </div>
+        <span class="text-slate-400">SOC &amp; Audit</span>
+      </button>
+      <button type="button" onclick="fillDemoLogin('reception_1','Aegis@Rec2026!')" class="w-full text-right p-3 rounded-xl glass-card hover:border-sky-400/60 transition flex items-center justify-between">
+        <div>
+          <div class="font-bold text-sky-300">موظف الاستقبال (RECEPTIONIST)</div>
+          <div class="font-mono-sec text-[11px] text-slate-400">reception_1</div>
+        </div>
+        <span class="text-slate-400">تسكين وأقفال</span>
+      </button>
+      <button type="button" onclick="fillDemoLogin('chef_pos','Aegis@Pos2026!')" class="w-full text-right p-3 rounded-xl glass-card hover:border-emerald-400/60 transition flex items-center justify-between">
+        <div>
+          <div class="font-bold text-emerald-300">نقطة بيع المطعم (POS)</div>
+          <div class="font-mono-sec text-[11px] text-slate-400">chef_pos</div>
+        </div>
+        <span class="text-slate-400">المطعم والبوفيه</span>
+      </button>
+      <button type="button" onclick="fillDemoLogin('guest_vip','Guest@Pass2026!')" class="w-full text-right p-3 rounded-xl glass-card hover:border-purple-400/60 transition flex items-center justify-between">
+        <div>
+          <div class="font-bold text-purple-300">نزيل VIP (GUEST)</div>
+          <div class="font-mono-sec text-[11px] text-slate-400">guest_vip</div>
+        </div>
+        <span class="text-slate-400">حجز وفواتير</span>
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}

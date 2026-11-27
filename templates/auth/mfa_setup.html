@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}إعداد المصادقة الثنائية MFA والملف المشفر | Aegis Palace{% endblock %}
+
+{% block content %}
+<div class="grid md:grid-cols-2 gap-6">
+  <div class="glass-card rounded-3xl p-7 space-y-4">
+    <span class="text-xs font-mono-sec text-amber-300">MULTI-FACTOR AUTHENTICATION (RFC 6238 TOTP)</span>
+    <h1 class="text-2xl font-extrabold">المصادقة الثنائية (MFA)</h1>
+    <p class="text-xs text-slate-400">امسح رمز الاستجابة السريعة (QR) بتطبيق Google Authenticator أو Authy، أو استخدم رمز المعاينة الحية للاختبار.</p>
+
+    <div class="flex flex-col sm:flex-row items-center gap-6 bg-slate-900/70 p-5 rounded-2xl border border-slate-800">
+      <img src="data:image/png;base64,{{ qr_b64 }}" alt="MFA QR Code" class="w-40 h-40 rounded-xl bg-white p-2">
+      <div class="space-y-2 text-xs">
+        <div class="text-slate-400">الحالة الحالية:</div>
+        <div class="font-bold text-base {% if user.mfa_enabled %}text-emerald-400{% else %}text-amber-300{% endif %}">
+          {% if user.mfa_enabled %}مفعّلة ومحمية (Enabled){% else %}غير مفعّلة بعد{% endif %}
+        </div>
+        <div class="text-slate-400 pt-2">الرمز الحالي (للعرض الأكاديمي):</div>
+        <div class="font-mono-sec text-xl font-bold text-amber-300 bg-slate-950 px-3 py-1.5 rounded-lg inline-block">{{ current_demo_otp }}</div>
+      </div>
+    </div>
+
+    {% if not user.mfa_enabled %}
+      <form method="post" class="flex gap-3">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="enable">
+        <input type="text" name="otp_code" class="input-dark font-mono-sec" placeholder="أدخل الرمز المكون من 6 أرقام" required>
+        <button type="submit" class="btn-gold px-6 rounded-xl text-sm whitespace-nowrap">تفعيل MFA</button>
+      </form>
+    {% else %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="disable">
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-rose-900/70 border border-rose-500/40 text-xs font-bold text-rose-100">تعطيل MFA</button>
+      </form>
+    {% endif %}
+  </div>
+
+  <!-- Proxy Pattern Encrypted PII Card -->
+  <div class="glass-gold rounded-3xl p-7 space-y-4">
+    <span class="text-xs font-mono-sec text-emerald-400">PROXY PATTERN + AES-256-GCM DECRYPTION</span>
+    <h2 class="text-xl font-extrabold">ملف البيانات المحمية (PII Vault)</h2>
+    <p class="text-xs text-slate-300">يتم جلب هذه البيانات عبر <span class="font-mono-sec text-amber-300">SensitiveResourceProxy</span> مع التحقق من الصلاحيات وتسجيل القراءة في AuditLog.</p>
+    <div class="space-y-3 text-sm bg-slate-950/60 p-5 rounded-2xl border border-slate-800">
+      <div class="flex justify-between"><span class="text-slate-400">الاسم الكامل:</span><span class="font-bold">{{ profile_data.full_name }}</span></div>
+      <div class="flex justify-between"><span class="text-slate-400">الدور الوظيفي:</span><span class="font-mono-sec text-amber-300">{{ user.role }}</span></div>
+      <div class="flex justify-between"><span class="text-slate-400">البريد الإلكتروني:</span><span class="font-mono-sec">{{ profile_data.email }}</span></div>
+      <div class="flex justify-between"><span class="text-slate-400">الهاتف (مفكوك التشفير للمالك):</span><span class="font-mono-sec">{{ profile_data.phone|default:"—" }}</span></div>
+      <div class="flex justify-between"><span class="text-slate-400">رقم الهوية (AES-256):</span><span class="font-mono-sec">{{ profile_data.national_id|default:"—" }}</span></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
