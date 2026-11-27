@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ThreatModel xmlns="http://schemas.datacontract.org/2004/07/ThreatModeling.Model" version="4.0">
+  <MetaInformation>
+    <ThreatModelName>Aegis Palace Secure Hotel Management System</ThreatModelName>
+    <Owner>Cybersecurity Engineering Team</Owner>
+    <Description>Digital Threat Model exporting STRIDE threats, trust boundaries, assets, and implemented mitigations across all 6 hotel subsystems.</Description>
+  </MetaInformation>
+  <TrustBoundaries>
+    <Boundary id="TB-1" name="Internet to DMZ Boundary (Nginx WAF / TLS 1.3)" />
+    <Boundary id="TB-2" name="DMZ to Internal Application Boundary (app_net)" />
+    <Boundary id="TB-3" name="Application to Isolated Data Boundary (data_net: PostgreSQL/Redis)" />
+    <Boundary id="TB-4" name="Application to External Payment/IoT Boundary (SSRF Whitelist)" />
+  </TrustBoundaries>
+  <Elements>
+    <ExternalInteractor id="E-1" name="Guest Browser / Mobile App" />
+    <ExternalInteractor id="E-2" name="Hotel Staff (Reception, POS, Manager, SOC, Admin)" />
+    <ExternalInteractor id="E-3" name="External Payment Gateway (Stripe / PayPal)" />
+    <Process id="P-1" name="Nginx Reverse Proxy &amp; Rate Limiter" boundary="TB-1" />
+    <Process id="P-2" name="Django Security &amp; Auth (Argon2id, MFA, JWT, RBAC)" boundary="TB-2" />
+    <Process id="P-3" name="Booking, Payment &amp; Smart Lock Engine" boundary="TB-2" />
+    <Process id="P-4" name="Restaurant POS &amp; Additional Services Engine" boundary="TB-2" />
+    <Process id="P-5" name="SOC Monitoring &amp; Chained Audit Engine" boundary="TB-2" />
+    <DataStore id="D-1" name="PostgreSQL DB (AES-256 PII, DB Triggers, Constraints)" boundary="TB-3" />
+    <DataStore id="D-2" name="Redis Session &amp; Rate-Limit Store" boundary="TB-3" />
+  </Elements>
+  <Threats>
+    <Threat id="T-01" category="Spoofing" state="Mitigated" severity="High">
+      <Title>Brute-force and Credential Stuffing against Staff/Guest Login</Title>
+      <Flow>E-1/E-2 -&gt; P-2</Flow>
+      <Mitigation>Argon2id hashing, Account Lockout (5 attempts/15m), Math CAPTCHA after 2 failures, TOTP MFA, JWT 15m TTL.</Mitigation>
+    </Threat>
+    <Threat id="T-02" category="Tampering" state="Mitigated" severity="Critical">
+      <Title>Client-side Price Manipulation and Unpaid Check-Out Bypass</Title>
+      <Flow>E-1 -&gt; P-3 -&gt; D-1</Flow>
+      <Mitigation>Authoritative server-side pricing, HMAC-SHA256 Invoice signatures, Forced Business Logic + PostgreSQL/SQLite Trigger trg_prevent_unpaid_checkout.</Mitigation>
+    </Threat>
+    <Threat id="T-03" category="Repudiation" state="Mitigated" severity="High">
+      <Title>Staff Denying Financial or Privilege Modification</Title>
+      <Flow>E-2 -&gt; P-5 -&gt; D-1</Flow>
+      <Mitigation>Cryptographically chained AuditLog (prev_hash + HMAC-SHA256 record_hash) with automated tamper detection.</Mitigation>
+    </Threat>
+    <Threat id="T-04" category="Information Disclosure" state="Mitigated" severity="Critical">
+      <Title>PII Exposure, IDOR, or PCI-DSS CVV Storage</Title>
+      <Flow>P-3 -&gt; E-3 / D-1</Flow>
+      <Mitigation>AES-256-GCM field encryption, SensitiveResourceProxy RBAC+IDOR enforcement, PaymentGatewayAdapter discards CVV immediately.</Mitigation>
+    </Threat>
+    <Threat id="T-05" category="Denial of Service" state="Mitigated" severity="High">
+      <Title>API Flooding and Inventory Exhaustion</Title>
+      <Flow>E-1 -&gt; P-1 -&gt; P-2</Flow>
+      <Mitigation>Middleware 100 req/min throttling + Nginx limit_req + DB CheckConstraint preventing negative stock.</Mitigation>
+    </Threat>
+    <Threat id="T-06" category="Elevation of Privilege" state="Mitigated" severity="Critical">
+      <Title>Receptionist or Guest Accessing Admin/SOC Endpoints or SSRF Metadata</Title>
+      <Flow>E-2 -&gt; P-2 / P-5</Flow>
+      <Mitigation>@require_roles + RoleBasedPermission + SSRF Whitelist blocking private and 169.254.169.254 metadata IPs.</Mitigation>
+    </Threat>
+  </Threats>
+</ThreatModel>
